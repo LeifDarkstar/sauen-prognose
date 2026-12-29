@@ -179,6 +179,18 @@ h3{font-size:14px;margin:14px 0 6px}
 .showbox[hidden]{display:none}
 .gpin{transform:translate(-50%,-50%);position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;pointer-events:none}
 .gpin span{font-size:10px;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000;white-space:nowrap}
+/* Wildarten, Strecke */
+.jz{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 9px;font-size:12px;margin:2px 4px 2px 0;border:1px solid var(--line)}
+.jz i{width:8px;height:8px;border-radius:50%;display:inline-block}
+#stFilter{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.stsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+.stsum>div{background:var(--chip);border-radius:10px;padding:8px 10px;font-size:13px}
+.stsum b.n{font-size:22px;display:block}
+.stk{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px}
+.stk .row>div{min-width:110px}
+.strow td{vertical-align:top}
+table.st td,table.st th{white-space:nowrap}
+table.st td.wrap{white-space:normal;min-width:140px}
 @media (max-width:520px){.hbar span:first-child{width:105px}.hbar b{width:88px}.pct{font-size:38px}.mapcard{min-height:340px}}
 </style>
 </head>
@@ -188,7 +200,7 @@ h3{font-size:14px;margin:14px 0 6px}
   <div>
     <h1 id="title">Revier Manager</h1>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 19:15</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 19:51</div>
   </div>
   <div style="min-width:200px" id="camBox">
     <label for="cam">Revierteil für die Prognose</label>
@@ -211,12 +223,17 @@ h3{font-size:14px;margin:14px 0 6px}
   <button data-tab="prog" class="on">Prognose</button>
   <button data-tab="revier">Revier</button>
   <button data-tab="add" id="tabAdd">Eintragen</button>
+  <button data-tab="strecke">Strecke</button>
   <span class="navright"><button data-tab="stats">Auswertung</button>
   <button data-tab="how">So rechnet das Tool</button></span>
 </nav>
 
 <section class="panel on" id="prog">
   <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <div style="max-width:200px"><label for="wild">Wildart</label><select id="wild"></select></div>
+      <div style="flex:3;min-width:220px" id="wildJz"></div>
+    </div>
     <div class="strip" id="strip"></div>
     <div class="note" id="stripNote" style="margin-top:6px"></div>
   </div>
@@ -232,14 +249,14 @@ h3{font-size:14px;margin:14px 0 6px}
     <div class="nhead"><h2 style="margin:0">Verlauf der Nacht</h2><span class="ndate" id="chartDate"></span></div>
     <div id="chart"></div>
     <div class="legend">
-      <span><i style="background:var(--accent)"></i>Wann deine Sauen in dieser Jahreszeit kamen</span>
+      <span id="lgSau"><i style="background:var(--accent)"></i>Wann deine Sauen in dieser Jahreszeit kamen</span>
       <span><i style="background:var(--moon)"></i>Mond über dem Horizont</span>
       <span><i style="background:var(--wind)"></i>Wind (km/h) und Richtung</span>
       <span><i style="background:var(--good)"></i><i style="background:var(--mid)"></i><i style="background:var(--bad)"></i>Ansitz-Wind je Stunde (bester Sitz)</span>
     </div>
   </div>
 
-  <div class="card settings">
+  <div class="card settings" id="sauSettings">
     <div>
       <label for="mais">Mais am Wechsel</label>
       <select id="mais">
@@ -266,14 +283,17 @@ h3{font-size:14px;margin:14px 0 6px}
   <div class="card">
     <h2>Eintragen</h2>
     <div class="row" style="margin-bottom:8px">
-      <div style="min-width:220px"><label for="fTyp">Was?</label><select id="fTyp"><option value="Sichtung">Sauen gesehen / erlegt</option><option value="Kamera aus">Kamera ausgefallen</option></select></div>
-      <div style="min-width:190px"><label for="fOrt">Ort</label><select id="fOrt"></select></div>
+      <div style="min-width:220px"><label for="fTyp">Was?</label><select id="fTyp"><option value="Sichtung">Wild gesehen / erlegt</option><option value="Kamera aus">Kamera ausgefallen</option><option value="Fallwild" id="fTypFw">Fallwild / Verkehr</option></select></div>
+      <div class="sOnly fOnly" style="min-width:150px"><label for="fWild">Wildart</label><select id="fWild"></select></div>
+      <div style="min-width:190px" id="fOrtBox"><label for="fOrt">Ort</label><select id="fOrt"></select></div>
+      <div style="min-width:190px" class="fOnly" hidden><label for="fOrtFrei">Ort (Sitz oder Straße)</label><input id="fOrtFrei" list="fOrte" maxlength="60"><datalist id="fOrte"></datalist></div>
+      <div style="min-width:150px" class="fOnly" hidden><label for="fTeil">Revierteil</label><select id="fTeil"></select></div>
     </div>
     <div class="row">
       <div><label for="fDate" id="lDate">Datum</label><input type="date" id="fDate"></div>
       <div><label for="fTime" id="lTime">Uhrzeit</label><input type="time" id="fTime"></div>
-      <div class="sOnly" style="max-width:100px"><label for="fN">Stück gesehen</label><input type="number" id="fN" min="1" max="99" value="1"></div>
-      <div class="sOnly" style="max-width:100px"><label for="fX">davon erlegt</label><input type="number" id="fX" min="0" max="99" value="0"></div>
+      <div class="sOnly fOnly" style="max-width:100px"><label for="fN" id="lN">Stück gesehen</label><input type="number" id="fN" min="1" max="99" value="1"></div>
+      <div class="sOnly" style="max-width:100px" id="fXBox"><label for="fX">davon erlegt</label><input type="number" id="fX" min="0" max="99" value="0"></div>
       <div class="aOnly" hidden><label for="fDate2">bis Datum</label><input type="date" id="fDate2"></div>
       <div class="aOnly" hidden><label for="fTime2">bis Uhrzeit</label><input type="time" id="fTime2"></div>
     </div>
@@ -281,12 +301,16 @@ h3{font-size:14px;margin:14px 0 6px}
       <div style="flex:2"><label for="fNote">Notiz (optional)</label><input id="fNote" maxlength="300" placeholder="z. B. Bache mit Frischlingen"></div>
       <div style="flex:0 0 auto"><button class="btn" id="fSave">Speichern</button></div>
     </div>
+    <div id="fStk"></div>
     <p class="note aOnly" hidden>Wichtig für die Auswertung: Nächte, in denen eine Kamera aus war, zählen sonst als „keine Sauen“.</p>
+    <p class="note" id="fRolle" hidden>Abschüsse trägt der Admin ein. Hier bitte nur, was du gesehen hast.</p>
+    <p class="note fOnly" hidden>Fallwild und Verkehrsunfälle zählen in die Streckenliste, aber nicht als Abschuss und nicht in die Prognose.</p>
     <p class="note" id="fMsg"></p>
   </div>
   <div class="card">
-    <h2>Letzte Einträge</h2>
-    <div style="overflow-x:auto"><table><thead><tr><th>Datum</th><th>Uhrzeit</th><th>Stück</th><th>Ort</th><th>Erlegt</th><th>Von</th><th></th></tr></thead><tbody id="fList"></tbody></table></div>
+    <div class="row" style="margin-bottom:6px"><div><h2 style="margin:0">Letzte Einträge</h2></div>
+      <div style="max-width:200px"><label for="fListWild">Wildart</label><select id="fListWild"></select></div></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>Datum</th><th>Uhrzeit</th><th>Wildart</th><th>Stück</th><th>Ort</th><th>Erlegt</th><th>Von</th><th></th></tr></thead><tbody id="fList"></tbody></table></div>
     <p class="note">Alle Einträge stehen dauerhaft in der Google-Tabelle des Reviers.</p>
   </div>
   <div class="card note"><span id="whoami"></span> Dein Code ist auf diesem Gerät gespeichert. <button class="btn ghost" id="logout" style="margin-left:8px">Abmelden</button></div>
@@ -294,6 +318,11 @@ h3{font-size:14px;margin:14px 0 6px}
 
 <section class="panel" id="stats">
   <div class="card">
+    <div class="row"><div style="max-width:220px"><label for="stWild">Wildart</label><select id="stWild"></select></div>
+    <div class="note" style="flex:3">Das Rechenmodell (Luftdruck, Wind, Mond) gibt es nur für Schwarzwild. Für die übrigen Wildarten zeigt das Tool, wann und wo sie eingetragen wurden.</div></div>
+  </div>
+  <div id="wildStats"></div>
+  <div class="card swOnly">
     <h2>Was deine Daten zeigen</h2>
     <p class="note" id="statsIntro"></p>
     <h3>Luftdruck-Änderung in 24 h (stärkster Faktor)</h3>
@@ -303,16 +332,16 @@ h3{font-size:14px;margin:14px 0 6px}
     <h3>Mondlicht</h3>
     <div id="stMoon"></div>
   </div>
-  <div class="card">
+  <div class="card swOnly">
     <h3 style="margin-top:0">Abschüsse und Ansitz-Wind</h3>
     <div id="stKills"></div>
   </div>
-  <div class="card">
+  <div class="card swOnly">
     <h3 style="margin-top:0">Nächte mit Anblick je Monat</h3>
     <div class="months" id="stMonths"></div>
     <p class="note">Die Jahre unterscheiden sich stark. Darum zählt die Jahreszeit im Tool nur halb.</p>
   </div>
-  <div class="card">
+  <div class="card swOnly">
     <h3 style="margin-top:0">Kamerabilder nach Uhrzeit</h3>
     <div id="stHours"></div>
   </div>
@@ -340,6 +369,28 @@ h3{font-size:14px;margin:14px 0 6px}
     <div style="overflow-x:auto"><table class="rvlist"><thead><tr><th>Art</th><th>Name</th><th>Revierteil</th><th>Status</th></tr></thead><tbody id="rvList"></tbody></table></div>
     <p class="note">Stillgelegte Einrichtungen sind ausgeblendet, alte Einträge behalten aber ihren Ort. Richtig löschen geht nur bei Einrichtungen ohne Einträge.</p>
   </div>
+</section>
+
+<section class="panel" id="strecke">
+  <div class="card">
+    <h2>Streckenliste</h2>
+    <div class="settings" id="stFilter"></div>
+    <div class="row" style="margin-top:10px">
+      <div style="flex:0 0 auto"><button class="btn ghost" id="stCsv">⬇ Tabelle (CSV, für Excel)</button></div>
+      <div style="flex:0 0 auto"><button class="btn ghost" id="stPrint">🖨 Druckansicht / PDF</button></div>
+      <div style="flex:0 0 auto" id="stFwBox"><button class="btn ghost" id="stFw">+ Fallwild / Verkehr eintragen</button></div>
+    </div>
+    <p class="note" id="stHint"></p>
+  </div>
+  <div class="card"><h3 style="margin-top:0">Zählung</h3><div class="stsum" id="stSum"></div></div>
+  <div class="card" id="stPlanCard"><h3 style="margin-top:0">Abschussplan <span id="stPlanJJ"></span></h3><div id="stPlan"></div></div>
+  <div class="card" id="stEditCard" hidden></div>
+  <div class="card">
+    <h3 style="margin-top:0">Alle Stücke</h3>
+    <div style="overflow-x:auto"><table class="st"><thead><tr><th>Datum</th><th>Wildart</th><th>Klasse</th><th>Abgang</th><th>Ort</th><th>Revierteil</th><th>kg</th><th>Schütze</th><th>Wildmarke</th><th>Notiz</th><th></th></tr></thead><tbody id="stList"></tbody></table></div>
+    <p class="note">Gewicht = aufgebrochen. Fallwild/Verkehr zählt in die Streckenliste, ist aber kein Abschuss.</p>
+  </div>
+  <div class="card" id="wildCard"></div>
 </section>
 
 <section class="panel" id="how">
@@ -371,6 +422,9 @@ h3{font-size:14px;margin:14px 0 6px}
     </table>
     <p class="note">Schussfeld: Blickrichtung, Öffnungswinkel und Schussentfernung je Sitz stellst du unter „Revier“ ein (Vorschlag beim Setzen: Rücken zum Wald). Das Tool schneidet das Feld an der Schussentfernung oder am Wald (OpenStreetMap) ab. Die Witterung zählt trotzdem für alle Wechsel bis 250 m – auch für die, die man vom Sitz aus nicht sieht, denn dort treten die Sauen aus.</p>
     <p class="note">Die Fläche auf der Karte zeigt, wohin deine Witterung zieht, eingefärbt nach dieser Regel. Sie ist ein Richtwert aus dem Wind der freien Fläche – am Waldrand und in Senken dreht der Wind oft.</p>
+    <h3>Weitere Wildarten</h3>
+    <p>Die Prozent-Prognose rechnet nur mit Schwarzwild-Einträgen. Reh, Fuchs, Hase, Dachs und weitere Arten verändern sie nicht. Für diese Arten zeigt das Tool je Nacht die Jagdzeit, den Ansitz-Wind in der Abenddämmerung (gleiche Wind-Regel je Sitz), Sonnenuntergang und -aufgang und den Mond. Eine Wahrscheinlichkeit gibt es erst, wenn genug Einträge da sind.</p>
+    <p class="note">Jagdzeiten: § 19 AVBayJG (Bayern), Fassung „gilt ab 31.10.2026“, geprüft im Dezember 2026 auf gesetze-bayern.de. Elterntierschutz nach § 22 Abs. 4 BJagdG gilt immer zusätzlich (Ausnahmen nach § 19 Abs. 3 AVBayJG: Wildkaninchen, Waschbär, Marderhund, Mink, Nutria). Örtliche Sonderregeln, z. B. aufgehobene Schonzeiten im Schutzwald, kennt das Tool nicht. Maßgeblich ist immer der aktuelle Gesetzestext.</p>
     <p class="note">Wetterdaten: Open-Meteo. Karte: OpenStreetMap-Mitwirkende, Luftbild: Esri. Mondphase und Mondhöhe werden lokal berechnet.</p>
   </div>
 </section>
@@ -381,7 +435,7 @@ h3{font-size:14px;margin:14px 0 6px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '29.12.2026 19:15';
+const VERSION = '29.12.2026 19:51';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 // „Gesamtes Revier“: alle Revierteile zusammen (Grundeinstellung); je Nacht zählt der Revierteil mit der besten Chance
@@ -540,6 +594,76 @@ function rvDerive(revier, cfg, withRays) {
   return {cams, wechsel, seats, fieldFix, places, area};
 }
 
+/* ---------- Wildarten und Jagdzeiten Bayern (gemeinsam für Tool und Google-Skript) ----------
+   Quelle: § 19 Abs. 1 und 3 AVBayJG, gesetze-bayern.de (BayAVJG-19, „Text gilt ab: 31.10.2026“), abgerufen im Dezember 2026.
+   Immer zusätzlich: Elterntierschutz nach § 22 Abs. 4 BJagdG – die zur Aufzucht nötigen Elterntiere sind in der
+   Setz- und Brutzeit auch bei offener Jagdzeit zu schonen. Ausgenommen sind nach § 19 Abs. 3 AVBayJG
+   Wildkaninchen, Waschbär, Marderhund, Mink und Nutria.
+   Format je Klasse: ['MM-TT', 'MM-TT'] = Jagdzeit von–bis (auch über den Jahreswechsel), 'ganz' = ganzjährig.
+   '_' gilt für Klassen, die hier nicht stehen. Örtliche Sonderregeln (z. B. Schonzeitaufhebung im Schutzwald)
+   kennt das Tool nicht. */
+const SW = 'Schwarzwild';
+const JAGDZEITEN = {
+  'Rehwild':      {'Bock': ['04-16', '10-15'], 'Schmalreh': ['04-16', '01-15'], 'Geiß': ['09-01', '01-15'], 'Kitz': ['09-01', '01-15'],
+                   'Bockkitz': ['09-01', '01-15'], 'Geißkitz': ['09-01', '01-15'], 'Jährling': ['04-16', '10-15']},
+  'Schwarzwild':  {'_': 'ganz'},
+  'Fuchs':        {'_': 'ganz'},
+  'Hase':         {'_': ['10-16', '12-31']},
+  'Dachs':        {'Dachs': ['08-01', '01-31'], 'Jungdachs': ['04-16', '01-31'], '_': ['08-01', '01-31']},
+  'Wildkaninchen': {'_': 'ganz'},
+  'Waschbär':     {'_': 'ganz'},
+  'Marderhund':   {'_': 'ganz'},
+  'Mink':         {'_': 'ganz'},
+  'Nutria':       {'_': 'ganz'},
+  'Steinmarder':  {'Steinmarder': ['08-01', '02-28'], 'Jungmarder': ['06-01', '02-28'], '_': ['08-01', '02-28']},
+  'Baummarder':   {'_': ['10-16', '02-28']},
+  'Iltis':        {'_': ['08-01', '02-28']},
+  'Hermelin':     {'_': ['08-01', '02-28']},
+  'Fasan':        {'_': ['10-01', '12-31']},
+  'Stockente':    {'_': ['09-01', '01-15']},
+  'Ringeltaube':  {'_': ['11-01', '02-20']},
+  'Rabenkrähe':   {'_': ['07-16', '03-14']},
+  'Elster':       {'_': ['07-16', '03-14']},
+  'Eichelhäher':  {'_': ['07-16', '03-14']}
+};
+// ohne Elterntierschutz nach § 19 Abs. 3 AVBayJG
+const JZ_OHNE_ELTERN = ['Wildkaninchen', 'Waschbär', 'Marderhund', 'Mink', 'Nutria'];
+// Klassen, bei denen das Elterntier führen kann (Hinweis auch bei offener Jagdzeit)
+const JZ_ELTERN = {'Schwarzwild': ['Bache'], 'Rehwild': ['Geiß'], 'Fuchs': ['Fähe'], 'Dachs': ['Dachs']};
+
+// Startliste fürs Blatt „Wildarten“ (Leif kann im Tool weitere anlegen, z. B. Waschbär oder Steinmarder)
+const WILD_START = [
+  {name: 'Schwarzwild', klassen: ['Keiler', 'Bache', 'Überläufer', 'Frischling'], aktiv: true},
+  {name: 'Rehwild', klassen: ['Bock', 'Geiß', 'Schmalreh', 'Kitz'], aktiv: true},
+  {name: 'Fuchs', klassen: ['Rüde', 'Fähe', 'Jungfuchs'], aktiv: true},
+  {name: 'Hase', klassen: ['Hase'], aktiv: true},
+  {name: 'Dachs', klassen: ['Dachs', 'Jungdachs'], aktiv: true}
+];
+// Vorschläge für Klassen, wenn Leif eine bekannte Wildart neu anlegt
+const WILD_KLASSEN = {'Steinmarder': ['Steinmarder', 'Jungmarder'], 'Fasan': ['Hahn', 'Henne']};
+
+// Jagdzeit am Tag `datum` (JJJJ-MM-TT): k = 'offen' | 'zu' (Schonzeit) | 'ganz' (ganzjährig) | '?' (unbekannt)
+function jagdzeit(wildart, klasse, datum) {
+  const t = JAGDZEITEN[wildart];
+  const z = t ? (t[klasse] !== undefined ? t[klasse] : t['_']) : undefined;
+  const eltern = JZ_OHNE_ELTERN.indexOf(wildart) < 0;
+  const fuehrend = eltern && (JZ_ELTERN[wildart] || []).indexOf(klasse) >= 0;
+  if (z === undefined) return {k: '?', text: 'Jagdzeit unbekannt – bitte selbst prüfen', eltern: false};
+  if (z === 'ganz') return {k: 'ganz', text: 'ganzjährig' + (eltern ? ' (Elterntierschutz beachten)' : ''), eltern: eltern, fuehrend: fuehrend};
+  const md = String(datum).slice(5, 10), von = z[0], bis = z[1];
+  const offen = von <= bis ? md >= von && md <= bis : md >= von || md <= bis;
+  const span = jzTag(von) + '–' + jzTag(bis);
+  return {k: offen ? 'offen' : 'zu', text: (offen ? 'Jagdzeit ' : 'Schonzeit (Jagdzeit ') + span + (offen ? '' : ')'), span: span,
+          eltern: offen && eltern, fuehrend: offen && fuehrend};
+}
+function jzTag(md) { return md.slice(3, 5) + '.' + md.slice(0, 2) + '.'; }
+// Jagdjahr 1.4.–31.3.: „2026/27“
+function jagdjahr(datum) {
+  const y = Number(String(datum).slice(0, 4)), m = Number(String(datum).slice(5, 7));
+  const a = m >= 4 ? y : y - 1;
+  return a + '/' + String((a + 1) % 100).padStart(2, '0');
+}
+
 const store = {
   get(k, def){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; }catch(e){ return def; } },
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
@@ -552,11 +676,13 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   store.set('tab', b.dataset.tab);
   if (b.dataset.tab === 'prog' && MAP) setTimeout(() => MAP.invalidateSize(), 50);
   if (b.dataset.tab === 'revier') rvOpen();
+  if (b.dataset.tab === 'strecke') stRender();
 });
 
 /* ---------- Sichtungen ---------- */
-function allSightings(){
-  return SHEET.filter(s => (s.typ || 'Sichtung') === 'Sichtung').map(s => ({t:s.datum+'T'+s.uhrzeit, n:s.stueck, loc:placeArea(s.ort), x:s.erlegt ? 1 : 0}));
+function allSightings(w){
+  // ohne Angabe: nur Schwarzwild – damit rechnet die Sauen-Prognose genau wie bisher
+  return SHEET.filter(s => (s.typ || 'Sichtung') === 'Sichtung' && wildOf(s) === (w || SW)).map(s => ({t:s.datum+'T'+s.uhrzeit, n:s.stueck, loc:placeArea(s.ort), x:s.erlegt ? 1 : 0}));
 }
 function placeArea(ort){
   if (RV_AREA[ort]) return RV_AREA[ort];
@@ -565,8 +691,8 @@ function placeArea(ort){
 }
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 function nightOf(t){ const d = new Date(t); d.setHours(d.getHours()-12); return iso(d); }
-function lastSighting(loc){
-  const s = allSightings().filter(x => x.loc === loc).sort((a,b) => a.t < b.t ? -1 : 1);
+function lastSighting(loc, wild){
+  const s = allSightings(wild).filter(x => x.loc === loc).sort((a,b) => a.t < b.t ? -1 : 1);
   if (!s.length) return null;
   const night = nightOf(s[s.length-1].t);
   const same = s.filter(x => nightOf(x.t) === night);
@@ -624,7 +750,8 @@ function moonIcon(m, size){
 /* ---------- Zeitfenster aus deinen Kamerazeiten ---------- */
 function season(m){ return [11,12,1,2].includes(m) ? 'winter' : [5,6,7,8].includes(m) ? 'summer' : 'trans'; }
 const ORDER = [18,19,20,21,22,23,0,1,2,3,4,5,6];
-function bestWindow(m){
+function bestWindow(m, f){
+  if (WILD !== SW && f) return duskWindow(f);
   const h = DATA.hs[season(m)];
   let best = 0, start = 22;
   for (let i = 0; i + 3 <= ORDER.length; i++){
@@ -693,7 +820,7 @@ function windVerdict(seat, ws, wd){
 function seatAnsitz(seat, f){
   // stündliche Urteile 18–07 Uhr, Zusammenfassung über das beste Fenster
   const hours = f.curve.map(p => p ? windVerdict(seat, p.ws, p.wd) : null);
-  const w = bestWindow(f.month), i0 = ORDER.indexOf(w.from), win = hours.slice(i0, i0 + 3).filter(Boolean);
+  const w = bestWindow(f.month, f), i0 = ORDER.indexOf(w.from), win = hours.slice(i0, i0 + 3).filter(Boolean);
   const good = win.filter(h => h.k === 'good').length, bad = win.filter(h => h.k === 'bad').length, calm = win.filter(h => h.k === 'calm').length;
   let k;
   if (bad === 0 && good >= 2) k = 'good';
@@ -822,7 +949,7 @@ function arrowSvg(deg, size, color){
 }
 function dayLabel(c){ return c.i === 0 ? 'Heute' : c.i === 1 ? 'Morgen' : DAYS[c.d.getDay()]; }
 function sinceText(last){
-  if (!last) return 'noch keine Sichtung';
+  if (!last) return 'noch keine Sichtung'+(WILD === SW ? '' : ' ('+WILD+')');
   const n = Math.round((new Date() - new Date(last.night+'T20:00')) / 864e5);
   return (n <= 0 ? 'letzte Nacht' : n === 1 ? 'vor 1 Nacht' : 'vor '+n+' Nächten')+', '+last.max+' Stück';
 }
@@ -832,42 +959,48 @@ function render(){
   const cam = $('cam').value, list = NIGHTS[cam];
   if (!list || !list.length) return;
   if (SEL >= list.length) SEL = 0;
-  const top = list.slice(0,7).filter(c => c.a.k === 'good' || c.a.k === 'calm').reduce((a,c) => !a || c.s.p > a.s.p ? c : a, null);
+  const SAU = WILD === SW;
+  // andere Wildarten: keine Wahrscheinlichkeit – beste Nacht = Jagdzeit offen und Wind passt
+  const top = SAU ? list.slice(0,7).filter(c => c.a.k === 'good' || c.a.k === 'calm').reduce((a,c) => !a || c.s.p > a.s.p ? c : a, null)
+    : list.slice(0,7).find(c => jzNight(c).k !== 'zu' && c.a.k === 'good') || null;
+  $('sauSettings').hidden = !SAU; $('lgSau').hidden = !SAU;
+  wildBar(list[SEL]);
 
   // Wochenleiste
   $('strip').innerHTML = list.map((c, idx) => {
-    const [, col] = level(c.s.p);
-    return '<button class="day'+(idx===SEL?' sel':'')+(c.i>=7?' far':'')+'" data-i="'+idx+'" aria-label="'+dayLabel(c)+' '+Math.round(c.s.p*100)+' Prozent, Wind '+VERD[c.a.k].lab+'">'+
+    const [lab0, col] = nightLevel(c);
+    return '<button class="day'+(idx===SEL?' sel':'')+(c.i>=7?' far':'')+'" data-i="'+idx+'" aria-label="'+dayLabel(c)+' '+(SAU ? Math.round(c.s.p*100)+' Prozent' : lab0)+', Wind '+VERD[c.a.k].lab+'">'+
       '<span class="dn">'+dayLabel(c)+'</span><span class="dd">'+c.d.getDate()+'.'+(c.d.getMonth()+1)+'.</span>'+
-      '<span class="col"><i style="height:'+Math.min(100, c.s.p/.45*100)+'%;background:'+col+'"></i></span>'+
-      '<span class="dp" style="color:'+col+'">'+Math.round(c.s.p*100)+'</span>'+
+      '<span class="col"><i style="height:'+nightBar(c)+'%;background:'+col+'"></i></span>'+
+      '<span class="dp" style="color:'+col+'">'+nightNum(c)+'</span>'+
       '<span class="wdot" title="Ansitz-Wind: '+VERD[c.a.k].lab+' ('+c.a.seat.name+')" style="background:'+VERD[c.a.k].color()+'"></span>'+
-      '<span class="star">'+(c===top && c.s.p>=.2 ? '★' : '')+'</span></button>';
+      '<span class="star">'+(c===top && (!SAU || c.s.p>=.2) ? '★' : '')+'</span></button>';
   }).join('');
   const goodN = list.slice(0,7).filter(c => c.a.k === 'good' || c.a.k === 'calm').length;
-  $('stripNote').innerHTML = 'Zahl = Chance, dass Sauen kommen · Punkt = Ansitz-Wind im besten Fenster. ' + (top && top.s.p >= .2
+  $('stripNote').innerHTML = !SAU ? wildStripNote(list, top) : 'Zahl = Chance, dass Sauen kommen · Punkt = Ansitz-Wind im besten Fenster. ' + (top && top.s.p >= .2
     ? '<b>★ Beste Jagdnacht: '+(top.i===0?'heute':dayLabel(top))+' am Sitz '+top.a.seat.name+'</b> – Sauen wahrscheinlich und Wind passt.'
     : goodN ? 'Wind passt in '+goodN+' der nächsten 7 Nächte, aber dann kommen Sauen eher selten.'
     : '<b>In den nächsten 7 Nächten hat '+(cam === ALL ? 'im ganzen Revier' : 'an der '+areaName(cam))+' kein Hochsitz guten Wind.</b>');
   document.querySelectorAll('.day').forEach(b => b.onclick = () => { SEL = +b.dataset.i; render(); });
 
   // Detail
-  const c = list[SEL], [lab, col] = level(c.s.p), w = bestWindow(c.f.month);
+  const c = list[SEL], [lab, col] = level(c.s.p), w = bestWindow(c.f.month, c.f);
   const reasons = c.s.reasons.map(([t,v]) => {
     const pc = Math.round((v-1)*100);
     return '<li><span>'+t+'</span><span class="'+(v>=1?'up':'down')+'">'+(pc>0?'+':'')+pc+' %</span></li>';
   }).join('');
   const cams = Object.keys(CAMS).map(k => {
-    const L = lastSighting(k);
+    const L = lastSighting(k, WILD);
     return '<div><b>'+CAMS[k].name+'</b>Letzte Sichtung: '+sinceText(L)+'</div>';
   }).join('');
   // Scrollstand der linken Spalte beim Neuzeichnen behalten (z. B. nach Antippen eines Sitzes)
   const sl0 = document.querySelector('#detail .seatlist'), keepScroll = [$('detail').scrollTop, sl0 ? sl0.scrollTop : 0];
   $('detail').innerHTML =
-    '<div class="nhead"><span class="nday">'+(c.i===0?'Heute Nacht':dayLabel(c))+(c===top&&c.s.p>=.2?' · ★ beste Jagdnacht':'')+'</span><span class="ndate">'+c.d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' → '+new Date(c.d.getTime()+864e5).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+'</span></div>'+
+    '<div class="nhead"><span class="nday">'+(c.i===0?'Heute Nacht':dayLabel(c))+(c===top&&(!SAU||c.s.p>=.2)?' · ★ beste Jagdnacht':'')+'</span><span class="ndate">'+c.d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' → '+new Date(c.d.getTime()+864e5).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+'</span></div>'+
+    (!SAU ? wildHead(c, cam) :
     '<div class="pct" style="color:'+col+'">'+Math.round(c.s.p*100)+' %</div>'+
     '<div class="lvl" style="color:'+col+'">'+lab+' · '+(cam === ALL ? 'gesamtes Revier (am besten: '+esc(areaName(c.area))+')' : esc(areaName(cam)))+'</div>'+
-    '<div class="bar"><i style="width:'+Math.min(100,c.s.p/.5*100)+'%;background:'+col+'"></i></div>'+
+    '<div class="bar"><i style="width:'+Math.min(100,c.s.p/.5*100)+'%;background:'+col+'"></i></div>')+
     '<div class="meta">'+
       '<span class="chip">'+arrowSvg(c.f.wdir, 13)+' '+WD[c.f.wsec]+' '+Math.round(c.f.wind)+' km/h</span>'+
       '<span class="chip">'+Math.round(c.f.p)+' hPa</span>'+
@@ -875,8 +1008,9 @@ function render(){
       (c.f.rain >= .5 ? '<span class="chip">'+c.f.rain.toFixed(1)+' mm Regen</span>' : '')+
       '<span class="chip">'+moonIcon(c.m, 14)+' '+c.m.name+' '+Math.round(c.m.ill*100)+' %</span>'+
     '</div>'+
-    '<ul class="reasons">'+reasons+'</ul>'+
-    '<div class="win"><b>Bestes Fenster:</b> '+pad(w.from)+'–'+pad(w.to)+' Uhr <span class="note">('+w.share+' % deiner Bilder in dieser Jahreszeit)</span></div>'+
+    (SAU ? '<ul class="reasons">'+reasons+'</ul>'+
+    '<div class="win"><b>Bestes Fenster:</b> '+pad(w.from)+'–'+pad(w.to)+' Uhr <span class="note">('+w.share+' % deiner Bilder in dieser Jahreszeit)</span></div>'
+    : '<div class="win"><b>Abendansitz:</b> '+pad(w.from)+'–'+pad(w.to)+' Uhr <span class="note">('+duskText(c.f)+')</span></div>')+
     ansitzHtml(c)+
     '<div class="camrow">'+cams+'</div>';
 
@@ -887,10 +1021,11 @@ function render(){
 
   const m = new Date().getMonth()+1;
   let note = '';
-  if ([3,4,5].includes(m)) note = 'Frischzeit: Viele Bachen führen jetzt Frischlinge. Elterntierschutz beachten (§ 22 Abs. 4 BJagdG) – keine führende Bache erlegen.';
+  if (!SAU) note = wildNote(c);
+  else if ([3,4,5].includes(m)) note = 'Frischzeit: Viele Bachen führen jetzt Frischlinge. Elterntierschutz beachten (§ 22 Abs. 4 BJagdG) – keine führende Bache erlegen.';
   else if ([11,12,1].includes(m)) note = 'Rauschzeit: Rotten sind unruhiger und wechseln weiter. Keiler sind jetzt häufiger mit den Rotten unterwegs.';
   else if ([7,8,9].includes(m)) note = 'Mais-Zeit: Steht der Mais in Milchreife, sitzen Sauen oft tagsüber im Feld. Stell „Mais am Wechsel“ passend ein.';
-  $('seasonNote').innerHTML = note ? '<div class="card warn note">'+note+'</div>' : '';
+  $('seasonNote').innerHTML = note ? '<div class="card'+(SAU ? ' warn' : '')+' note">'+note+'</div>' : '';
 }
 
 function seatText(m){
@@ -906,7 +1041,7 @@ function seatText(m){
 }
 function moonHint(c, seat){
   if (c.m.ill < .25) return '';
-  const w = bestWindow(c.f.month), i0 = ORDER.indexOf(w.from);
+  const w = bestWindow(c.f.month, c.f), i0 = ORDER.indexOf(w.from);
   const mid = moonTrack(c.f.date, seat.lat, seat.lon)[i0 + 1];
   if (!mid || mid.alt <= 3) return ' · Mond im besten Fenster unter dem Horizont';
   const off = angDiff(mid.az, seat.view);
@@ -930,7 +1065,7 @@ function ansitzHtml(c){
   const head = a.k === 'bad' ? 'Kein Sitz hat heute guten Wind' : 'Am besten: '+a.seat.name;
   return '<div class="ansitz" style="background:color-mix(in srgb, '+col+' 12%, transparent);border:1px solid color-mix(in srgb, '+col+' 45%, transparent)">'+
     '<div style="flex:1"><div class="big" style="color:'+col+'">Ansitz-Wind: '+head+'</div>'+
-    '<div class="note" style="margin-bottom:6px">Beurteilt wird das beste Fenster ('+pad(bestWindow(c.f.month).from)+'–'+pad(bestWindow(c.f.month).to)+' Uhr). Sitz antippen: Mondbahn und Schussfeld auf der Karte.</div><div class="seatlist">'+rows+'</div></div></div>';
+    '<div class="note" style="margin-bottom:6px">Beurteilt wird '+(WILD === SW ? 'das beste Fenster' : 'die Abenddämmerung')+' ('+pad(bestWindow(c.f.month, c.f).from)+'–'+pad(bestWindow(c.f.month, c.f).to)+' Uhr). Sitz antippen: Mondbahn und Schussfeld auf der Karte.</div><div class="seatlist">'+rows+'</div></div></div>';
 }
 
 /* ---------- Anzeige auf den Karten (gilt für beide Karten, bleibt auf dem Gerät gespeichert) ---------- */
@@ -1019,7 +1154,7 @@ function renderMap(c){
   const sel = $('cam').value;
   for (const k of Object.keys(CAMS)){
     const n = (NIGHTS[k] || [])[SEL]; if (!n) continue;
-    const cm = CAMS[k], [, col] = level(n.s.p);
+    const cm = CAMS[k], [, col] = nightLevel(n);
     // Witterungsfahne je Hochsitz
     const len = Math.max(120, 80 * 156543.03 * Math.cos(cm.lat*RAD) / Math.pow(2, MAP.getZoom()));
     n.a.seats.forEach(s => {
@@ -1043,9 +1178,9 @@ function renderMap(c){
       const wi = '<div class="wpin"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#e8873a" stroke="#fff" stroke-width="2"/></svg><span>'+esc(w.name.replace('Wechsel ','W'))+'</span></div>';
       L.marker([w.lat, w.lon], {icon: L.divIcon({className:'', html:wi, iconSize:[0,0]}), interactive:false}).addTo(LAYER);
     });
-    const L1 = lastSighting(k);
+    const L1 = lastSighting(k, WILD);
     const html = '<div class="pindot" style="background:'+col+'"></div><div class="pin" style="border-color:'+col+'">'+
-      '<b style="color:'+col+'">'+Math.round(n.s.p*100)+' %</b> '+cm.name+'<br><small>'+sinceText(L1)+'</small></div>';
+      '<b style="color:'+col+'">'+(WILD === SW ? Math.round(n.s.p*100)+' %' : esc(nightLevel(n)[0]))+'</b> '+cm.name+'<br><small>'+sinceText(L1)+'</small></div>';
     L.marker([cm.lat, cm.lon], {icon: L.divIcon({className:'', html, iconSize:[0,0]}), zIndexOffset: inSel(k, sel) ? 1000 : 0})
       .on('click', () => { $('cam').value = k; store.set('cam', k); render(); focusCam(); }).addTo(LAYER);
   }
@@ -1066,7 +1201,7 @@ function renderMap(c){
     const rM = Math.max(220, 210 * 156543.03 * Math.cos(cmS.lat*RAD) / Math.pow(2, MAP.getZoom()));
     const pos = p => destPoint(cmS.lat, cmS.lon, p.az, rM * (0.75 + 0.25 * Math.cos(p.alt*RAD)));
     L.polyline(track.map(pos), {color:mcol, weight:3, opacity:.9, dashArray:'1 7', lineCap:'round', interactive:false}).addTo(LAYER);
-    const w = bestWindow(c.f.month), i0 = ORDER.indexOf(w.from);
+    const w = bestWindow(c.f.month, c.f), i0 = ORDER.indexOf(w.from);
     const focus = track.find(p => p.i === i0 + 1) || track[Math.floor(track.length/2)];
     L.polyline([[cmS.lat, cmS.lon], pos(focus)], {color:mcol, weight:1.5, opacity:.6, dashArray:'4 6', interactive:false}).addTo(LAYER);
     track.forEach(p => {
@@ -1090,7 +1225,7 @@ function renderChart(c){
   const W = Math.max(380, Math.min(760, $('chart').clientWidth || 760)), H = 228, X0 = 22, X1 = W - 22, Y0 = 18, Y1 = 160;
   const hours = 13, xs = h => X0 + (X1 - X0) * h / hours; // h = Stunden ab 18:00
   const cm = CAMS[$('cam').value] || firstCam();
-  const hist = DATA.hs[season(c.f.month)], vals = ORDER.map(h => hist[h]), vmax = Math.max(...vals, 1);
+  const hist = DATA.hs[season(c.f.month)], vals = ORDER.map(h => WILD === SW ? hist[h] : 0), vmax = Math.max(...vals, 1);
   const base = new Date(c.f.date+'T18:00');
   const hourOf = s => { if (!s) return null; const t = new Date(s); return (t - base) / 36e5; };
   const ss = hourOf(c.f.sunset), sr = hourOf(c.f.sunrise);
@@ -1124,7 +1259,7 @@ function renderChart(c){
     svg += '<text x="'+x+'" y="'+(y-10)+'" text-anchor="middle" font-size="10" fill="'+css('--night-ink')+'">'+Math.round(p.ws)+'</text>';
   });
   // Bestes Fenster
-  const w = bestWindow(c.f.month), wi = ORDER.indexOf(w.from);
+  const w = bestWindow(c.f.month, c.f), wi = ORDER.indexOf(w.from);
   svg += '<rect x="'+xs(wi)+'" y="'+(Y0-12)+'" width="'+(xs(wi+3)-xs(wi))+'" height="6" rx="3" fill="'+css('--good')+'"/>';
   svg += '<text x="'+((xs(wi)+xs(wi+3))/2)+'" y="'+(Y0-14)+'" text-anchor="middle" font-size="10" font-weight="700" fill="'+css('--good')+'"></text>';
   // Ansitz-Wind je Stunde
@@ -1592,6 +1727,416 @@ $('rvSave').onclick = async () => {
 };
 window.addEventListener('beforeunload', e => { if (rvDirty()){ e.preventDefault(); e.returnValue = ''; } });
 
+/* ---------- Revierbuch: Wildarten, Jagdzeiten, Strecke, Abschussplan ----------
+   Die Sauen-Prognose rechnet weiter nur mit Schwarzwild (allSightings ohne Wildart = Schwarzwild).
+   Für andere Wildarten: Jagdzeit je Nacht, Ansitz-Wind in der Abenddämmerung, Mond – keine Wahrscheinlichkeit. */
+let WILD = store.get('wild', SW), STRECKE = [], WILDARTEN = WILD_START, PLAN = [];
+const wildOf = s => s.wildart || SW;
+const wildAktiv = () => WILDARTEN.filter(w => w.aktiv !== false);
+const wildKlassen = w => (WILDARTEN.find(x => x.name === w) || {}).klassen || [];
+const JZCOL = {offen:'--good', ganz:'--good', zu:'--muted', '?':'--mid'};
+const JZLAB = {offen:'offen', ganz:'ganzjährig', zu:'Schonzeit', '?':'unbekannt'};
+const FALLWILD = 'Fallwild/Verkehr';
+const isAdmin = () => USER.rolle === 'admin';
+const sichtungen = w => SHEET.filter(s => (s.typ || 'Sichtung') === 'Sichtung' && (!w || wildOf(s) === w));
+
+// nach jedem Laden aus der Google-Tabelle
+function applyWild(res){
+  STRECKE = (res.strecke || []).slice().sort((a, b) => (a.datum+a.uhrzeit < b.datum+b.uhrzeit ? 1 : -1));
+  PLAN = res.plan || [];
+  WILDARTEN = res.wildarten && res.wildarten.length ? res.wildarten : WILD_START;
+  if (!wildAktiv().some(w => w.name === WILD)) WILD = SW;
+  const opts = sel => wildAktiv().map(w => '<option'+(w.name === sel ? ' selected' : '')+'>'+esc(w.name)+'</option>').join('');
+  $('wild').innerHTML = opts(WILD);
+  const sw = store.get('stWild', SW);
+  $('stWild').innerHTML = opts(wildAktiv().some(w => w.name === sw) ? sw : SW);
+  renderWildStats();
+  if ($('strecke').classList.contains('on')) stRender();
+}
+$('wild').onchange = () => { WILD = $('wild').value; store.set('wild', WILD); buildNights(); render(); };
+$('stWild').onchange = () => { store.set('stWild', $('stWild').value); renderWildStats(); };
+
+/* ---------- Jagdzeit je Nacht ---------- */
+function jzList(w, datum){
+  const kl = wildKlassen(w);
+  return (kl.length ? kl : ['']).map(k => Object.assign({klasse:k}, jagdzeit(w, k, datum)));
+}
+function jzSum(list){
+  if (list.some(x => x.k === 'offen')) return 'offen';
+  if (list.some(x => x.k === 'ganz')) return 'ganz';
+  return list.every(x => x.k === '?') ? '?' : 'zu';
+}
+function jzNight(c){
+  const l = jzList(WILD, c.f.date);
+  return {k: jzSum(l), list: l};
+}
+function jzChips(w, list){
+  // gleiche Jagdzeit für alle Klassen: ein Knopf für die ganze Wildart
+  const one = list.every(x => x.k === list[0].k && x.text === list[0].text);
+  return (one ? [Object.assign({}, list[0], {klasse:w})] : list).map(x =>
+    '<span class="jz" title="'+esc(x.text)+'"><i style="background:var('+JZCOL[x.k]+')"></i>'+esc(x.klasse || w)+': '+JZLAB[x.k]+'</span>').join('');
+}
+function nightLevel(c){
+  if (WILD === SW) return level(c.s.p);
+  const k = jzNight(c).k;
+  return [k === 'zu' ? 'Schonzeit' : k === '?' ? 'Jagdzeit unbekannt' : 'Jagdzeit', css(JZCOL[k])];
+}
+function nightBar(c){ return WILD === SW ? Math.min(100, c.s.p/.45*100) : jzNight(c).k === 'zu' ? 20 : 100; }
+function nightNum(c){
+  if (WILD === SW) return Math.round(c.s.p*100);
+  const k = jzNight(c).k;
+  return k === 'zu' ? 'zu' : k === '?' ? '?' : 'auf';
+}
+function duskWindow(f){
+  const h = f.sunset ? +f.sunset.slice(11, 13) : 18, from = Math.min(Math.max(18, h - 1), 23);
+  return {from, to:(from + 3) % 24, share:null, dusk:true};
+}
+function duskText(f){
+  if (!f.sunset) return 'Dämmerung';
+  return 'Sonnenuntergang '+f.sunset.slice(11)+(f.sunrise ? ', Sonnenaufgang '+f.sunrise.slice(11) : '')+
+    (+f.sunset.slice(11, 13) < 17 ? ' · Wind ab 18 Uhr ausgewertet' : '');
+}
+function wildBar(c){
+  if (!c){ $('wildJz').innerHTML = ''; return; }
+  $('wildJz').innerHTML = '<label>Jagdzeit '+(c.i === 0 ? 'heute' : dayLabel(c)+' '+c.d.getDate()+'.'+(c.d.getMonth()+1)+'.')+'</label>'+jzChips(WILD, jzList(WILD, c.f.date));
+}
+function wildHead(c, cam){
+  const n = sichtungen(WILD).length, j = jzNight(c), col = css(JZCOL[j.k]);
+  return '<div class="pct" style="color:'+col+';font-size:30px">'+(j.k === 'zu' ? 'Schonzeit' : j.k === '?' ? 'Jagdzeit unbekannt' : 'Jagdzeit offen')+'</div>'+
+    '<div class="lvl">'+esc(WILD)+' · '+(cam === ALL ? 'gesamtes Revier' : esc(areaName(cam)))+'</div>'+
+    '<p class="note" style="margin:6px 0 8px">Noch zu wenig Daten für eine Prognose ('+n+' Eintr'+(n === 1 ? 'ag' : 'äge')+').</p>'+
+    '<div style="margin-bottom:8px">'+jzChips(WILD, j.list)+'</div>';
+}
+function wildStripNote(list, top){
+  return 'Balken = Jagdzeit ('+esc(WILD)+': grün offen, grau Schonzeit) · Punkt = Ansitz-Wind in der Abenddämmerung. '+
+    (top ? '<b>★ Beste Nacht: '+(top.i === 0 ? 'heute' : dayLabel(top))+' am Sitz '+esc(top.a.seat.name)+'</b> – Jagdzeit offen und Wind passt.'
+         : 'In den nächsten 7 Nächten passen Jagdzeit und Wind nie zusammen.');
+}
+function wildNote(c){
+  const j = jzNight(c);
+  let t = '<b>Jagdzeiten '+esc(WILD)+' in Bayern:</b> '+j.list.map(x => esc(x.klasse || WILD)+' '+(x.span || JZLAB[x.k])).join(' · ');
+  if (!t.endsWith('.')) t += '.';
+  if (j.list.some(x => x.eltern)) t += ' Elterntierschutz (§ 22 Abs. 4 BJagdG): keine für die Aufzucht nötigen Elterntiere erlegen.';
+  return t+' Quelle: § 19 AVBayJG, Fassung ab 31.10.2026.';
+}
+
+/* ---------- Auswertung für andere Wildarten ---------- */
+function cbars(rows){
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  return rows.map(([lab, n]) => '<div class="hbar"><span>'+esc(lab)+'</span><span class="t"><i style="width:'+(n/max*100)+'%"></i></span><b>'+n+'</b></div>').join('');
+}
+function renderWildStats(){
+  const w = $('stWild').value || SW, sau = w === SW;
+  document.querySelectorAll('#stats .swOnly').forEach(e => e.hidden = !sau);
+  if (sau){ $('wildStats').innerHTML = ''; return; }
+  const list = sichtungen(w), strk = STRECKE.filter(x => x.wildart === w);
+  const nights = new Set(list.map(s => nightOf(s.datum+'T'+s.uhrzeit))).size;
+  const stk = list.reduce((a, s) => a + (+s.stueck || 0), 0);
+  const mon = MON.map((m, i) => [m, list.filter(s => +s.datum.slice(5, 7) === i + 1).length]);
+  const hrs = [];
+  for (let h = 0; h < 24; h++) hrs.push([pad(h)+':00', list.filter(s => +s.uhrzeit.slice(0, 2) === h).length]);
+  const orte = {};
+  list.forEach(s => orte[s.ort] = (orte[s.ort] || 0) + 1);
+  $('wildStats').innerHTML = '<div class="card"><h2>'+esc(w)+'</h2>'+
+    '<div class="stsum"><div><b class="n">'+list.length+'</b>Einträge</div><div><b class="n">'+stk+'</b>Stück gesehen</div>'+
+    '<div><b class="n">'+nights+'</b>Nächte/Tage mit Anblick</div><div><b class="n">'+strk.length+'</b>in der Strecke</div></div>'+
+    (list.length < 30 ? '<p class="note">Noch zu wenig Daten für eine Prognose ('+list.length+' Einträge). Jeder Eintrag hilft.</p>' : '')+'</div>'+
+    (list.length ? '<div class="card"><h3 style="margin-top:0">Einträge je Monat</h3>'+cbars(mon)+'</div>'+
+      '<div class="card"><h3 style="margin-top:0">Einträge nach Uhrzeit</h3>'+cbars(hrs.filter(h => h[1]))+'</div>'+
+      '<div class="card"><h3 style="margin-top:0">Einträge je Ort</h3>'+cbars(Object.keys(orte).sort((a, b) => orte[b] - orte[a]).map(o => [o, orte[o]]))+'</div>' : '');
+}
+
+/* ---------- Abschuss-Details beim Eintragen (je Stück eine Zeile in „Strecke“) ---------- */
+function stkHtml(n, w, fallwild, keep){
+  const kl = wildKlassen(w), out = [];
+  for (let i = 0; i < n; i++){
+    const k = keep[i] || {};
+    out.push('<div class="stk" data-stk="'+i+'"><b>'+(n > 1 ? (i + 1)+'. Stück' : 'Stück')+'</b><div class="row" style="margin-top:4px">'+
+      '<div><label>Klasse</label><select data-f="klasse"><option value="">– bitte wählen –</option>'+kl.map(x => '<option'+(x === k.klasse ? ' selected' : '')+'>'+esc(x)+'</option>').join('')+'</select></div>'+
+      '<div style="max-width:120px"><label>Gewicht aufgebr. (kg)</label><input data-f="gewicht" inputmode="decimal" value="'+esc(k.gewicht || '')+'"></div>'+
+      (fallwild ? '' : '<div><label>Schütze</label><input data-f="schuetze" maxlength="40" value="'+esc(k.schuetze !== undefined ? k.schuetze : USER.name)+'"></div>')+
+      (w === SW ? '<div><label>Wildmarke / Trichinen-Nr.</label><input data-f="marke" maxlength="40" value="'+esc(k.marke || '')+'"></div>' : '')+
+      '</div></div>');
+  }
+  return out.join('');
+}
+function stkRead(box){
+  return [...box.querySelectorAll('[data-stk]')].map(d => {
+    const o = {};
+    d.querySelectorAll('[data-f]').forEach(e => o[e.dataset.f] = e.value.trim());
+    return o;
+  });
+}
+// Rückfrage bei Schonzeit (Tippfehler bei Datum, Wildart oder Klasse?) – true = speichern
+function schonOk(w, datum, stuecke){
+  const zu = stuecke.map(x => {
+    const j = x.klasse ? jagdzeit(w, x.klasse, datum) : {k: jzSum(jzList(w, datum)), text: ''};
+    return j.k === 'zu' ? (x.klasse || w)+(j.text ? ' – '+j.text : '') : null;
+  }).filter(Boolean);
+  if (!zu.length) return true;
+  return confirm('Achtung Schonzeit am '+dmy(datum)+':\n\n'+zu.join('\n')+'\n\nTippfehler bei Datum, Wildart oder Klasse? Mit „OK“ wird trotzdem gespeichert.');
+}
+
+/* ---------- Strecke ---------- */
+const ST_F0 = {wild:'', jj:'', teil:'', ort:'', sch:'', abg:''};
+// ohne gespeicherte Wahl: laufendes Jagdjahr
+let ST_F = Object.assign({}, ST_F0, {jj: jagdjahr(iso(new Date()))}, store.get('stF', {})), ST_EDIT = null;
+const teilOf = x => x.bereich || RV_AREA[x.ort] || (PLACES.find(p => p.name === x.ort) || {}).area || '';
+const teilName = k => k ? ((CAMS[k] || {}).name || k) : '–';
+const heuteJJ = () => jagdjahr(iso(new Date()));
+const kg = v => v === '' || v == null ? '' : String(v).replace('.', ',');
+function stRows(){
+  const F = ST_F;
+  return STRECKE.filter(x => (!F.wild || x.wildart === F.wild) && (!F.jj || jagdjahr(x.datum) === F.jj) && (!F.teil || teilOf(x) === F.teil) &&
+    (!F.ort || x.ort === F.ort) && (!F.sch || (x.schuetze || '') === F.sch) && (!F.abg || x.abgang === F.abg));
+}
+function stFilterHtml(){
+  const uniq = f => [...new Set(STRECKE.map(f).filter(Boolean))].sort();
+  const jjs = [...new Set(STRECKE.map(x => jagdjahr(x.datum)).concat([heuteJJ()]))].sort().reverse();
+  const sel = (id, lab, list, val, all) => '<div><label for="'+id+'">'+lab+'</label><select id="'+id+'"><option value="">'+all+'</option>'+
+    list.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return '<option value="'+esc(v)+'"'+(v === val ? ' selected' : '')+'>'+esc(t)+'</option>'; }).join('')+'</select></div>';
+  return sel('stfWild', 'Wildart', uniq(x => x.wildart), ST_F.wild, 'alle Wildarten')+
+    sel('stfJJ', 'Jagdjahr (1.4.–31.3.)', jjs, ST_F.jj, 'alle Jagdjahre')+
+    sel('stfTeil', 'Revierteil', Object.keys(CAMS).map(k => [k, CAMS[k].name]), ST_F.teil, 'ganzes Revier')+
+    sel('stfOrt', 'Sitz / Ort', uniq(x => x.ort), ST_F.ort, 'alle Orte')+
+    sel('stfSch', 'Schütze', uniq(x => x.schuetze), ST_F.sch, 'alle Schützen')+
+    sel('stfAbg', 'Abgang', ['erlegt', FALLWILD], ST_F.abg, 'erlegt und Fallwild');
+}
+// Zählung je Wildart und Klasse
+function stCount(rows){
+  const by = {};
+  rows.forEach(x => {
+    const w = by[x.wildart] = by[x.wildart] || {n:0, erlegt:0, fw:0, kl:{}};
+    w.n++; if (x.abgang === FALLWILD) w.fw++; else w.erlegt++;
+    const k = x.klasse || 'ohne Klasse';
+    w.kl[k] = (w.kl[k] || 0) + 1;
+  });
+  return by;
+}
+function stSumHtml(rows){
+  const by = stCount(rows), fw = rows.filter(x => x.abgang === FALLWILD).length;
+  const order = w => { const i = WILDARTEN.findIndex(x => x.name === w); return i < 0 ? 99 : i; };
+  const kOrder = (w, k) => { const i = wildKlassen(w).indexOf(k); return i < 0 ? 99 : i; };
+  return '<div><b class="n">'+rows.length+'</b>Stück gesamt<br><span class="note">'+(rows.length - fw)+' erlegt · '+fw+' Fallwild/Verkehr</span></div>'+
+    Object.keys(by).sort((a, b) => order(a) - order(b)).map(w => {
+      const x = by[w];
+      return '<div><b class="n">'+x.n+'</b>'+esc(w)+'<br><span class="note">'+
+        Object.keys(x.kl).sort((a, b) => kOrder(w, a) - kOrder(w, b)).map(k => esc(k)+' '+x.kl[k]).join(' · ')+
+        (x.fw ? '<br>davon Fallwild '+x.fw : '')+'</span></div>';
+    }).join('');
+}
+// Abschussplan: Soll je Jagdjahr und Klasse, Ist = erlegt + Fallwild
+function stPlanData(jj){
+  const rows = STRECKE.filter(x => jagdjahr(x.datum) === jj);
+  const arts = [...new Set(PLAN.filter(p => p.jagdjahr === jj).map(p => p.wildart).concat(['Rehwild']))];
+  return arts.map(w => {
+    const kl = [...new Set(wildKlassen(w).concat(PLAN.filter(p => p.jagdjahr === jj && p.wildart === w).map(p => p.klasse)))];
+    return {w, kl: kl.map(k => {
+      const soll = (PLAN.find(p => p.jagdjahr === jj && p.wildart === w && p.klasse === k) || {}).soll || 0;
+      const r = rows.filter(x => x.wildart === w && x.klasse === k);
+      const fw = r.filter(x => x.abgang === FALLWILD).length;
+      return {k, soll, erlegt: r.length - fw, fw, ist: r.length};
+    }), ohne: rows.filter(x => x.wildart === w && !x.klasse).length};
+  });
+}
+function stPlanHtml(jj, edit){
+  return stPlanData(jj).map(p => {
+    const sum = p.kl.reduce((a, x) => ({soll: a.soll + x.soll, erlegt: a.erlegt + x.erlegt, fw: a.fw + x.fw, ist: a.ist + x.ist}), {soll:0, erlegt:0, fw:0, ist:0});
+    if (!edit && !sum.soll && !sum.ist) return '';
+    const cell = x => '<td>'+x.erlegt+'</td><td>'+x.fw+'</td><td><b>'+x.ist+'</b></td><td style="color:'+(x.soll && x.ist > x.soll ? 'var(--bad)' : 'inherit')+'">'+(x.soll ? (x.soll - x.ist >= 0 ? x.soll - x.ist : 'über­erfüllt ('+(x.ist - x.soll)+')') : '–')+'</td>';
+    return '<h3>'+esc(p.w)+'</h3><div style="overflow-x:auto"><table><thead><tr><th>Klasse</th><th>Soll</th><th>erlegt</th><th>Fallwild</th><th>Ist</th><th>noch offen</th></tr></thead><tbody>'+
+      p.kl.map(x => '<tr><td>'+esc(x.k)+'</td><td>'+(edit ? '<input type="number" min="0" max="999" style="max-width:80px" data-plan="'+esc(p.w)+'|'+esc(x.k)+'" value="'+(x.soll || '')+'">' : x.soll || '–')+'</td>'+cell(x)+'</tr>').join('')+
+      '<tr><td><b>gesamt</b></td><td><b>'+(sum.soll || '–')+'</b></td>'+cell(sum)+'</tr></tbody></table></div>'+
+      (p.ohne ? '<p class="note">'+p.ohne+' Stück ohne Klasse – bitte unten bei „bearbeiten“ ergänzen, dann zählen sie hier mit.</p>' : '');
+  }).join('');
+}
+
+function stRender(){
+  if (!DATA) return;
+  $('stFilter').innerHTML = stFilterHtml();
+  [['stfWild','wild'], ['stfJJ','jj'], ['stfTeil','teil'], ['stfOrt','ort'], ['stfSch','sch'], ['stfAbg','abg']].forEach(([id, k]) =>
+    $(id).onchange = () => { ST_F[k] = $(id).value; store.set('stF', ST_F); stRender(); });
+  const rows = stRows();
+  $('stFwBox').hidden = !isAdmin();
+  $('stHint').textContent = isAdmin() ? 'Abschüsse trägst du unter „Eintragen“ ein (bei der Sichtung „davon erlegt“). Fallwild und Verkehr hier oder unter „Eintragen“.'
+    : 'Abschüsse und Fallwild trägt der Admin ein.';
+  $('stSum').innerHTML = rows.length ? stSumHtml(rows) : '<p class="note">Keine Stücke für diese Auswahl.</p>';
+  const jj = ST_F.jj || heuteJJ();
+  $('stPlanJJ').textContent = 'Jagdjahr '+jj;
+  const planEdit = isAdmin();
+  $('stPlan').innerHTML = stPlanHtml(jj, planEdit) +
+    (planEdit ? '<div class="row" style="margin-top:8px"><div style="flex:0 0 auto"><button class="btn" id="stPlanSave">Soll speichern</button></div><div class="note" id="stPlanMsg" style="flex:3"></div></div>' : '') +
+    '<p class="note">Ist zählt alle Stücke des Jagdjahres (erlegt und Fallwild), unabhängig von den Filtern oben.</p>';
+  if (planEdit) $('stPlanSave').onclick = stPlanSave;
+  $('stList').innerHTML = rows.length ? rows.map(x => '<tr class="strow"><td>'+esc(dmy(x.datum))+'<br><span class="note">'+esc(x.uhrzeit)+'</span></td><td>'+esc(x.wildart)+'</td><td>'+esc(x.klasse || '–')+'</td><td>'+esc(x.abgang)+'</td>'+
+    '<td>'+esc(x.ort)+'</td><td>'+esc(teilName(teilOf(x)))+'</td><td>'+esc(kg(x.gewicht))+'</td><td>'+esc(x.schuetze)+'</td><td>'+esc(x.marke)+'</td><td class="wrap note">'+esc(x.notiz)+'</td>'+
+    '<td>'+(isAdmin() ? '<button class="btn ghost" data-stedit="'+esc(x.id)+'">bearbeiten</button>' : '')+'</td></tr>').join('')
+    : '<tr><td colspan="11" class="note">Keine Stücke für diese Auswahl.</td></tr>';
+  document.querySelectorAll('[data-stedit]').forEach(b => b.onclick = () => stEdit(STRECKE.find(x => x.id === b.dataset.stedit)));
+  stWildCard();
+  stEditRender();
+}
+$('stFw').onclick = () => stEdit({abgang: FALLWILD, datum: iso(new Date()), uhrzeit: pad(new Date().getHours())+':'+pad(new Date().getMinutes()), wildart: 'Rehwild'});
+
+async function stPlanSave(){
+  const jj = ST_F.jj || heuteJJ();
+  const mine = [...document.querySelectorAll('[data-plan]')].map(e => { const [w, k] = e.dataset.plan.split('|'); return {wildart:w, klasse:k, soll: +e.value || 0}; });
+  const shown = new Set(mine.map(p => p.wildart));
+  const plan = PLAN.filter(p => p.jagdjahr === jj && !shown.has(p.wildart)).concat(mine.filter(p => p.soll > 0));
+  $('stPlanSave').disabled = true; $('stPlanMsg').textContent = 'Speichere …';
+  try {
+    const r = await api({action:'plan', jagdjahr: jj, plan});
+    if (!r.ok) throw new Error(r.error);
+    PLAN = r.plan; stRender(); $('stPlanMsg').textContent = 'Gespeichert ✓';
+  } catch (e) { $('stPlanMsg').textContent = 'Nicht gespeichert: '+e.message; $('stPlanSave').disabled = false; }
+}
+
+// Stück bearbeiten / Fallwild neu (nur admin)
+function stEdit(x){
+  if (!x || !isAdmin()) return;
+  ST_EDIT = Object.assign({}, x);
+  stEditRender();
+  $('stEditCard').scrollIntoView({behavior:'smooth', block:'start'});
+}
+function stEditRender(){
+  const el = $('stEditCard'), x = ST_EDIT;
+  el.hidden = !x;
+  if (!x) return;
+  const linked = !!x.sichtung, w = x.wildart || SW;
+  const kl = [...new Set(wildKlassen(w).concat(x.klasse ? [x.klasse] : []))];
+  const arten = [...new Set(wildAktiv().map(a => a.name).concat([w]))];
+  el.innerHTML = '<h3 style="margin-top:0">'+(x.id ? 'Stück bearbeiten' : 'Fallwild / Verkehr eintragen')+'</h3>'+
+    (linked ? '<p class="note">Gehört zu einer Sichtung. Wildart und Abgang kommen von dort, Datum/Ort hier ändern nur die Streckenliste, nicht die Sauen-Prognose.</p>' : '')+
+    '<div class="row">'+
+    '<div><label for="seWild">Wildart</label><select id="seWild"'+(linked ? ' disabled' : '')+'>'+arten.map(a => '<option'+(a === w ? ' selected' : '')+'>'+esc(a)+'</option>').join('')+'</select></div>'+
+    '<div><label for="seKl">Klasse</label><select id="seKl"><option value="">– bitte wählen –</option>'+kl.map(k => '<option'+(k === x.klasse ? ' selected' : '')+'>'+esc(k)+'</option>').join('')+'</select></div>'+
+    '<div><label for="seAbg">Abgang</label><select id="seAbg"'+(linked ? ' disabled' : '')+'>'+['erlegt', FALLWILD].map(a => '<option'+(a === (x.abgang || 'erlegt') ? ' selected' : '')+'>'+a+'</option>').join('')+'</select></div>'+
+    '</div><div class="row" style="margin-top:8px">'+
+    '<div><label for="seDate">Datum</label><input type="date" id="seDate" value="'+esc(x.datum || '')+'"></div>'+
+    '<div><label for="seTime">Uhrzeit</label><input type="time" id="seTime" value="'+esc(x.uhrzeit || '')+'"></div>'+
+    '<div><label for="seOrt">Sitz / Ort</label><input id="seOrt" list="seOrte" maxlength="60" value="'+esc(x.ort || '')+'"><datalist id="seOrte">'+PLACES.map(p => '<option>'+esc(p.name)+'</option>').join('')+'</datalist></div>'+
+    '<div><label for="seTeil">Revierteil</label><select id="seTeil"><option value="">'+(x.ort && !x.bereich ? 'aus dem Ort' : '–')+'</option>'+Object.keys(CAMS).map(k => '<option value="'+k+'"'+(k === x.bereich ? ' selected' : '')+'>'+esc(CAMS[k].name)+'</option>').join('')+'</select></div>'+
+    '</div><div class="row" style="margin-top:8px">'+
+    '<div style="max-width:140px"><label for="seKg">Gewicht aufgebr. (kg)</label><input id="seKg" inputmode="decimal" value="'+esc(kg(x.gewicht))+'"></div>'+
+    '<div><label for="seSch">Schütze</label><input id="seSch" maxlength="40" value="'+esc(x.schuetze || '')+'"></div>'+
+    '<div><label for="seMarke">Wildmarke / Trichinen-Nr.</label><input id="seMarke" maxlength="40" value="'+esc(x.marke || '')+'"></div>'+
+    '</div><div class="row" style="margin-top:8px"><div style="flex:3"><label for="seNote">Notiz</label><input id="seNote" maxlength="300" value="'+esc(x.notiz || '')+'"></div></div>'+
+    '<div class="row" style="margin-top:10px"><div style="flex:0 0 auto"><button class="btn" id="seSave">Speichern</button></div>'+
+    '<div style="flex:0 0 auto"><button class="btn ghost" id="seCancel">Abbrechen</button></div>'+
+    (x.id ? '<div style="flex:0 0 auto"><button class="btn ghost" id="seDel" style="color:var(--bad)">Löschen</button></div>' : '')+
+    '<div class="note" id="seMsg" style="flex:3"></div></div>';
+  $('seWild').onchange = () => { ST_EDIT.wildart = $('seWild').value; ST_EDIT.klasse = ''; stEditRead(); stEditRender(); };
+  $('seCancel').onclick = () => { ST_EDIT = null; stEditRender(); };
+  $('seSave').onclick = stEditSave;
+  if ($('seDel')) $('seDel').onclick = async () => {
+    if (!confirm('Dieses Stück wirklich aus der Strecke löschen?'+(linked ? '\n\nEs gehört zu einer Sichtung – dort zählt es dann nicht mehr als erlegt.' : ''))) return;
+    try { const r = await api({action:'streckeDelete', id: x.id}); if (!r.ok) throw new Error(r.error); ST_EDIT = null; await reloadSheet(); stRender(); }
+    catch (e) { $('seMsg').textContent = 'Nicht gelöscht: '+e.message; }
+  };
+}
+function stEditRead(){
+  const x = ST_EDIT;
+  Object.assign(x, {klasse: $('seKl').value, datum: $('seDate').value, uhrzeit: $('seTime').value, ort: $('seOrt').value.trim(), bereich: $('seTeil').value,
+    gewicht: $('seKg').value.trim(), schuetze: $('seSch').value.trim(), marke: $('seMarke').value.trim(), notiz: $('seNote').value.trim()});
+  if (!x.sichtung) x.abgang = $('seAbg').value;
+  return x;
+}
+async function stEditSave(){
+  const x = stEditRead();
+  if (!x.datum || !x.uhrzeit){ $('seMsg').textContent = 'Bitte Datum und Uhrzeit angeben.'; return; }
+  if (x.gewicht && !(+x.gewicht.replace(',', '.') > 0)){ $('seMsg').textContent = 'Gewicht bitte als Zahl, z. B. 14,5.'; return; }
+  if (x.abgang !== FALLWILD && !schonOk(x.wildart || SW, x.datum, [x])) return;
+  $('seSave').disabled = true; $('seMsg').textContent = 'Speichere …';
+  try {
+    const r = await api({action:'strecke', stueck: x});
+    if (!r.ok) throw new Error(r.error);
+    ST_EDIT = null;
+    await reloadSheet(); stRender();
+  } catch (e) { $('seMsg').textContent = 'Nicht gespeichert: '+(e.message === 'Failed to fetch' ? 'keine Verbindung' : e.message); $('seSave').disabled = false; }
+}
+
+// Wildarten und Klassen (admin pflegt, alle sehen die Jagdzeiten)
+let WA_EDIT = null;
+function stWildCard(){
+  const can = isAdmin(), list = WA_EDIT || WILDARTEN, today = iso(new Date());
+  const known = Object.keys(JAGDZEITEN).filter(n => !list.some(w => w.name === n));
+  $('wildCard').innerHTML = '<h3 style="margin-top:0">Wildarten und Jagdzeiten (Bayern)</h3>'+
+    '<div style="overflow-x:auto"><table><thead><tr><th>Wildart</th><th>Klassen</th><th>Jagdzeit</th><th>heute</th>'+(can ? '<th>aktiv</th>' : '')+'</tr></thead><tbody>'+
+    list.map((w, i) => {
+      const kl = w.klassen.length ? w.klassen : [''];
+      return '<tr><td><b>'+esc(w.name)+'</b></td><td>'+(can ? '<input data-wa="'+i+'" value="'+esc(w.klassen.join('; '))+'" placeholder="z. B. Rüde; Fähe">' : esc(w.klassen.join(', ')))+'</td>'+
+        '<td class="note">'+kl.map(k => { const j = jagdzeit(w.name, k, today); return esc(k || w.name)+': '+(j.span || JZLAB[j.k]); }).join('<br>')+'</td>'+
+        '<td>'+jzChips(w.name, kl.map(k => Object.assign({klasse:k}, jagdzeit(w.name, k, today))))+'</td>'+
+        (can ? '<td><input type="checkbox" data-waon="'+i+'"'+(w.aktiv !== false ? ' checked' : '')+(w.name === SW ? ' disabled' : '')+' style="width:22px;height:22px"></td>' : '')+'</tr>';
+    }).join('')+'</tbody></table></div>'+
+    (can ? '<div class="row" style="margin-top:10px"><div><label for="waNew">Neue Wildart</label><input id="waNew" list="waKnown" maxlength="30" placeholder="z. B. Waschbär"><datalist id="waKnown">'+known.map(n => '<option>'+esc(n)+'</option>').join('')+'</datalist></div>'+
+      '<div style="flex:0 0 auto"><button class="btn ghost" id="waAdd">Hinzufügen</button></div>'+
+      '<div style="flex:0 0 auto"><button class="btn" id="waSave"'+(WA_EDIT ? '' : ' disabled')+'>Wildarten speichern</button></div><div class="note" id="waMsg" style="flex:2"></div></div>' : '')+
+    '<p class="note">Quelle: § 19 AVBayJG, gesetze-bayern.de, Fassung ab 31.10.2026 (geprüft im Dezember 2026). Elterntierschutz (§ 22 Abs. 4 BJagdG) gilt immer zusätzlich. '+
+    'Wildarten ohne hinterlegte Jagdzeit zeigen „unbekannt“ – dann bitte selbst prüfen. Stillgelegte Wildarten verschwinden aus den Auswahllisten, ihre Einträge bleiben.</p>';
+  if (!can) return;
+  const edit = () => { if (!WA_EDIT) WA_EDIT = JSON.parse(JSON.stringify(WILDARTEN)); return WA_EDIT; };
+  document.querySelectorAll('[data-wa]').forEach(e => e.onchange = () => { edit()[+e.dataset.wa].klassen = e.value.split(/[;,]/).map(s => s.trim()).filter(Boolean); stWildCard(); });
+  document.querySelectorAll('[data-waon]').forEach(e => e.onchange = () => { edit()[+e.dataset.waon].aktiv = e.checked; stWildCard(); });
+  $('waAdd').onclick = () => {
+    const n = $('waNew').value.trim();
+    if (!n) return;
+    if ((WA_EDIT || WILDARTEN).some(w => w.name.toLowerCase() === n.toLowerCase())){ $('waMsg').textContent = n+' gibt es schon.'; return; }
+    edit().push({name:n, klassen: WILD_KLASSEN[n] || [], aktiv:true});
+    stWildCard();
+  };
+  $('waSave').onclick = async () => {
+    $('waSave').disabled = true; $('waMsg').textContent = 'Speichere …';
+    try { const r = await api({action:'wildarten', wildarten: WA_EDIT}); if (!r.ok) throw new Error(r.error); WA_EDIT = null; await reloadSheet(); stRender(); }
+    catch (e) { $('waMsg').textContent = 'Nicht gespeichert: '+e.message; $('waSave').disabled = false; }
+  };
+}
+
+/* ---------- Herunterladen: CSV (Excel) und Druckansicht (PDF) ---------- */
+function stFilterText(){
+  const F = ST_F, p = [];
+  p.push(F.jj ? 'Jagdjahr '+F.jj : 'alle Jagdjahre');
+  if (F.wild) p.push(F.wild);
+  if (F.teil) p.push('Revierteil '+teilName(F.teil));
+  if (F.ort) p.push(F.ort);
+  if (F.sch) p.push('Schütze '+F.sch);
+  if (F.abg) p.push(F.abg);
+  return p.join(' · ');
+}
+$('stCsv').onclick = () => {
+  const q = v => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? '"'+s.replace(/"/g, '""')+'"' : s; };
+  const head = ['Datum', 'Uhrzeit', 'Jagdjahr', 'Wildart', 'Klasse', 'Abgang', 'Sitz / Ort', 'Revierteil', 'Gewicht aufgebrochen (kg)', 'Schütze', 'Wildmarke / Trichinen-Nr.', 'Notiz'];
+  const rows = stRows().slice().reverse().map(x => [dmy(x.datum), x.uhrzeit, jagdjahr(x.datum), x.wildart, x.klasse, x.abgang, x.ort, teilName(teilOf(x)), kg(x.gewicht), x.schuetze, x.marke, x.notiz]);
+  const csv = '﻿'+[head].concat(rows).map(r => r.map(q).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+  a.download = 'Streckenliste_'+(ST_F.jj || 'alle').replace('/', '-')+'.csv';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+};
+$('stPrint').onclick = () => {
+  const rows = stRows().slice().reverse(), by = stCount(rows), jj = ST_F.jj || heuteJJ();
+  const plan = stPlanData(jj).filter(p => p.kl.some(x => x.soll || x.ist));
+  const w = window.open('', '_blank');
+  if (!w){ alert('Das neue Fenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben.'); return; }
+  const td = v => '<td>'+esc(v)+'</td>';
+  w.document.write('<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Streckenliste '+esc(jj)+'</title><style>'+
+    'body{font:12px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;color:#111;margin:24px}h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px}'+
+    'table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:3px 5px;text-align:left;vertical-align:top}th{background:#eee}.n{color:#555}'+
+    '.sig{margin-top:40px;display:flex;gap:40px}.sig div{flex:1;border-top:1px solid #333;padding-top:4px}@media print{button{display:none}}</style></head><body>'+
+    '<button onclick="print()" style="float:right;padding:6px 12px">Drucken / als PDF sichern</button>'+
+    '<h1>Streckenliste – '+esc((DATA.title || 'Revier').replace('Revier Manager ', 'Revier '))+'</h1><div class="n">'+esc(stFilterText())+' · erstellt am '+new Date().toLocaleDateString('de-DE')+' von '+esc(USER.name)+'</div>'+
+    '<h2>Zählung</h2><table><tr><th>Wildart</th><th>Stück</th><th>davon erlegt</th><th>davon Fallwild/Verkehr</th><th>nach Klasse</th></tr>'+
+    Object.keys(by).map(k => '<tr>'+td(k)+td(by[k].n)+td(by[k].erlegt)+td(by[k].fw)+td(Object.keys(by[k].kl).map(c => c+' '+by[k].kl[c]).join(', '))+'</tr>').join('')+
+    '<tr><th>gesamt</th><th>'+rows.length+'</th><th>'+rows.filter(x => x.abgang !== FALLWILD).length+'</th><th>'+rows.filter(x => x.abgang === FALLWILD).length+'</th><th></th></tr></table>'+
+    (plan.length ? '<h2>Abschussplan Jagdjahr '+esc(jj)+' (Soll / Ist)</h2><table><tr><th>Wildart</th><th>Klasse</th><th>Soll</th><th>erlegt</th><th>Fallwild</th><th>Ist</th></tr>'+
+      plan.map(p => p.kl.map(x => '<tr>'+td(p.w)+td(x.k)+td(x.soll || '–')+td(x.erlegt)+td(x.fw)+td(x.ist)+'</tr>').join('')).join('')+'</table>' : '')+
+    '<h2>Einzelaufstellung</h2><table><tr><th>Nr.</th><th>Datum</th><th>Uhrzeit</th><th>Wildart</th><th>Klasse</th><th>Abgang</th><th>Sitz / Ort</th><th>Revierteil</th><th>kg aufgebr.</th><th>Schütze</th><th>Wildmarke</th><th>Notiz</th></tr>'+
+    rows.map((x, i) => '<tr>'+td(i + 1)+td(dmy(x.datum))+td(x.uhrzeit)+td(x.wildart)+td(x.klasse)+td(x.abgang)+td(x.ort)+td(teilName(teilOf(x)))+td(kg(x.gewicht))+td(x.schuetze)+td(x.marke)+td(x.notiz)+'</tr>').join('')+
+    '</table><div class="sig"><div>Ort, Datum</div><div>Unterschrift</div></div></body></html>');
+  w.document.close();
+};
+
+
 /* ---------- Datenbank ---------- */
 function deviceId(){
   // zufällige Gerätekennung: Geräte, die sich einmal erfolgreich angemeldet haben, sperrt der Schutz gegen Ausprobieren nie
@@ -1606,21 +2151,67 @@ async function api(body){
   return r.json();
 }
 async function mockApi(body){
-  // nur zum lokalen Testen: ?mock lädt config.json/sightings.json aus dem Ordner
+  // nur zum lokalen Testen: ?mock lädt config.json/sightings.json (und, falls da, strecke.json) aus dem Ordner
+  // und prüft die Rechte wie das Google-Skript
   const user = {test:{name:'Leif', rolle:'admin'}, jaeger:{name:'Stefan', rolle:'eintragen'}, gast:{name:'Max', rolle:'ansehen'}}[store.get('code', '')];
   if (!user) return {ok:false, error:'wrong_code'};
-  if ((body.action === 'add' || body.action === 'delete') && user.rolle === 'ansehen') return {ok:false, error:'not_allowed'};
-  if (body.action === 'revier'){ if (user.rolle !== 'admin') return {ok:false, error:'not_allowed'}; store.set('mockRevier', body.revier); return {ok:true, revier:body.revier}; }
-  const adds = store.get('mockAdds', []), dels = store.get('mockDels', []);
-  if (body.action === 'load'){
-    const [config, base] = await Promise.all([fetch('config.json').then(r => r.json()), fetch('sightings.json').then(r => r.json())]);
-    const list = base.map((s, i) => ({...s, id:'x'+i})).concat(adds).filter(s => !dels.includes(s.id));
-    config.revier = store.get('mockRevier', null) || config.revier;
-    return {ok:true, config, sightings:list, user, version:'Test'};
+  const admin = user.rolle === 'admin', no = {ok:false, error:'not_allowed'};
+  if ((body.action === 'add' || body.action === 'delete') && user.rolle === 'ansehen') return no;
+  if (['revier', 'strecke', 'streckeDelete', 'wildarten', 'plan'].includes(body.action) && !admin) return no;
+  if (body.action === 'revier'){ store.set('mockRevier', body.revier); return {ok:true, revier:body.revier}; }
+  const adds = store.get('mockAdds', []), dels = store.get('mockDels', []), M = store.get('mockStrecke', null);
+  const [config, base, sbase] = await Promise.all([fetch('config.json').then(r => r.json()), fetch('sightings.json').then(r => r.json()),
+    fetch('strecke.json').then(r => r.ok ? r.json() : []).catch(() => [])]);
+  const list = base.map((s, i) => ({...s, id:'x'+i, wildart: s.typ === 'Kamera aus' ? '' : s.wildart || SW})).concat(adds).filter(s => !dels.includes(s.id));
+  // wie „datenAktualisieren“: alte Abschüsse bekommen je Stück eine Strecke-Zeile
+  let strecke = M || sbase.slice();
+  if (!M){
+    list.filter(s => s.erlegt > 0).forEach(s => { for (let i = strecke.filter(x => x.sichtung === s.id).length; i < s.erlegt; i++)
+      strecke.push({id:'st'+s.id+'-'+i, sichtung:s.id, wildart:s.wildart, klasse:'', abgang:'erlegt', datum:s.datum, uhrzeit:s.uhrzeit, ort:s.ort, bereich:'', gewicht:'', schuetze:'', marke:'', notiz:s.notiz || '', von:s.von}); });
   }
-  if (body.action === 'add'){ const s = {...body.sighting, von:user.name, id:'m'+Date.now()}; adds.push(s); store.set('mockAdds', adds); return {ok:true, id:s.id}; }
-  if (body.action === 'delete'){ const own = adds.find(x => x.id === body.id); if (user.rolle !== 'admin' && (!own || own.von !== user.name)) return {ok:false, error:'Nur eigene Einträge löschen'}; dels.push(body.id); store.set('mockDels', dels); return {ok:true}; }
-  return {ok:false, error:'not_allowed'};
+  const save = () => store.set('mockStrecke', strecke);
+  const wild = store.get('mockWild', null) || WILD_START, plan = store.get('mockPlan', []);
+  if (body.action === 'load'){
+    config.revier = store.get('mockRevier', null) || config.revier;
+    return {ok:true, config, sightings:list, user, version:'Test', strecke, wildarten:wild, plan};
+  }
+  if (body.action === 'add'){
+    const s = {...body.sighting, von:user.name, id:'m'+Date.now()};
+    if (s.typ !== 'Kamera aus'){ s.wildart = s.wildart || SW; if (!wild.some(w => w.name === s.wildart)) return {ok:false, error:'Unbekannte Wildart: '+s.wildart}; } else s.wildart = '';
+    if (s.erlegt > 0 && !admin) return {ok:false, error:'Abschüsse trägt nur der Admin ein'};
+    const st = (s.strecke || []).slice(0, s.erlegt || 0); delete s.strecke;
+    while (st.length < (s.erlegt || 0)) st.push({});
+    adds.push(s); store.set('mockAdds', adds);
+    st.forEach((x, i) => strecke.push({...x, id:'ms'+Date.now()+i, sichtung:s.id, wildart:s.wildart, abgang:'erlegt', datum:s.datum, uhrzeit:s.uhrzeit, ort:s.ort, von:user.name}));
+    save(); return {ok:true, id:s.id};
+  }
+  if (body.action === 'delete'){
+    const s = list.find(x => x.id === body.id);
+    if (!s) return {ok:false};
+    if (!admin && s.von !== user.name) return {ok:false, error:'Nur eigene Einträge löschen'};
+    if (!admin && s.erlegt > 0) return {ok:false, error:'Einträge mit Abschuss löscht nur der Admin'};
+    dels.push(body.id); store.set('mockDels', dels);
+    strecke = strecke.filter(x => x.sichtung !== body.id); save(); return {ok:true};
+  }
+  if (body.action === 'strecke'){
+    const x = {...body.stueck}, old = x.id ? strecke.find(y => y.id === x.id) : null;
+    if (x.id && !old) return {ok:false, error:'Eintrag nicht gefunden'};
+    if (old && old.sichtung){ if (x.abgang && x.abgang !== 'erlegt') return {ok:false, error:'Ein Abschuss aus einer Sichtung bleibt „erlegt“'}; x.wildart = old.wildart; x.abgang = 'erlegt'; x.sichtung = old.sichtung; }
+    else x.sichtung = '';
+    if (x.gewicht !== '' && x.gewicht != null) x.gewicht = Math.round(Number(String(x.gewicht).replace(',', '.')) * 10) / 10;
+    if (old) Object.assign(old, x); else { x.id = 'ms'+Date.now(); x.von = user.name; strecke.push(x); }
+    save(); return {ok:true, id:x.id};
+  }
+  if (body.action === 'streckeDelete'){
+    const x = strecke.find(y => y.id === body.id);
+    if (!x) return {ok:false};
+    strecke = strecke.filter(y => y !== x); save();
+    if (x.sichtung){ const s = adds.find(y => y.id === x.sichtung); if (s){ s.erlegt = strecke.filter(y => y.sichtung === s.id).length; store.set('mockAdds', adds); } }
+    return {ok:true};
+  }
+  if (body.action === 'wildarten'){ if (!body.wildarten.some(w => w.name === SW)) return {ok:false, error:'Schwarzwild muss in der Liste bleiben'}; store.set('mockWild', body.wildarten); return {ok:true, wildarten:body.wildarten}; }
+  if (body.action === 'plan'){ const p = plan.filter(x => x.jagdjahr !== body.jagdjahr).concat(body.plan.filter(x => x.soll > 0).map(x => ({...x, jagdjahr:body.jagdjahr}))); store.set('mockPlan', p); return {ok:true, plan:p}; }
+  return no;
 }
 function applyLoad(res){
   DATA = res.config; CAMS = DATA.cams; WECHSEL = DATA.wechsel || []; FIELD_FIX = DATA.fieldFix || {}; PLACES = DATA.places || [];
@@ -1630,6 +2221,7 @@ function applyLoad(res){
   Object.keys(CAMS).forEach(k => { const o = $('cam').querySelector('option[value="'+k+'"]'); if (o) o.textContent = CAMS[k].name; });
   applyRevier();
   SHEET = (res.sightings || []).slice().sort((a, b) => (a.datum+a.uhrzeit < b.datum+b.uhrzeit ? -1 : 1));
+  applyWild(res);
 }
 function showLogin(msg){
   $('app').hidden = true; $('camBox').hidden = true; $('login').hidden = false;
@@ -1666,13 +2258,18 @@ async function reloadSheet(){
 }
 
 /* ---------- Eintragen ---------- */
-const ROLE_TXT = {admin:'Admin', eintragen:'darf eintragen', ansehen:'nur ansehen'};
+const ROLE_TXT = {admin:'Admin', eintragen:'darf eintragen (ohne Abschüsse)', ansehen:'nur ansehen'};
 const dmy = d => d ? d.slice(8,10)+'.'+d.slice(5,7)+'.'+d.slice(0,4) : '';
 function setTyp(){
-  const ausfall = $('fTyp').value === 'Kamera aus';
-  document.querySelectorAll('.sOnly').forEach(e => e.hidden = ausfall);
+  const typ = $('fTyp').value, ausfall = typ === 'Kamera aus', fw = typ === 'Fallwild';
+  document.querySelectorAll('.sOnly').forEach(e => e.hidden = typ !== 'Sichtung');
+  document.querySelectorAll('.fOnly').forEach(e => e.hidden = !fw && !(e.classList.contains('sOnly') && typ === 'Sichtung'));
   document.querySelectorAll('.aOnly').forEach(e => e.hidden = !ausfall);
-  $('lDate').textContent = ausfall ? 'aus seit Datum' : 'Datum';
+  $('fOrtBox').hidden = fw;
+  $('fXBox').hidden = typ !== 'Sichtung' || !isAdmin();
+  $('fRolle').hidden = typ !== 'Sichtung' || isAdmin();
+  $('lN').textContent = fw ? 'Stück' : 'Stück gesehen';
+  $('lDate').textContent = ausfall ? 'aus seit Datum' : fw ? 'gefunden am' : 'Datum';
   $('lTime').textContent = ausfall ? 'aus seit Uhrzeit' : 'Uhrzeit';
   const sel = $('fOrt'), keep = sel.value || store.get('ort', '');
   const cams = PLACES.filter(p => !p.name.startsWith('Hochsitz')), seats = PLACES.filter(p => p.name.startsWith('Hochsitz'));
@@ -1680,47 +2277,82 @@ function setTyp(){
     (ausfall ? '' : '<optgroup label="Selbst gesehen vom Hochsitz">'+seats.map(p => '<option>'+esc(p.name)+'</option>').join('')+'</optgroup>');
   const opts = ausfall ? cams : PLACES;
   sel.value = opts.some(p => p.name === keep) ? keep : opts[0].name;
+  stkUpdate();
 }
-$('fTyp').onchange = setTyp;
+// Abschuss-Details je Stück (nur Admin) bzw. Fallwild-Details
+function stkUpdate(){
+  const typ = $('fTyp').value, fw = typ === 'Fallwild', w = $('fWild').value || SW;
+  const n = fw ? Math.max(1, Math.min(20, +$('fN').value || 1)) : typ === 'Sichtung' && isAdmin() ? Math.max(0, Math.min(20, +$('fX').value || 0)) : 0;
+  const keep = stkRead($('fStk')), key = typ+'|'+w;
+  $('fStk').innerHTML = n ? '<h3>'+(fw ? 'Fallwild / Verkehr' : 'Erlegt')+' – Angaben je Stück</h3>'+stkHtml(n, w, fw, $('fStk').dataset.key === key ? keep : []) : '';
+  $('fStk').dataset.key = key;
+}
+['fTyp','fWild','fN','fX'].forEach(id => $(id).addEventListener(id === 'fTyp' ? 'change' : 'input', id === 'fTyp' ? setTyp : stkUpdate));
+$('fWild').addEventListener('change', stkUpdate);
+$('fListWild').onchange = () => { store.set('fListWild', $('fListWild').value); renderAdd(); };
 function renderAdd(){
   const canWrite = USER.rolle === 'admin' || USER.rolle === 'eintragen';
   $('tabAdd').hidden = !canWrite;
   if (!canWrite && $('add').classList.contains('on')) document.querySelector('nav button[data-tab="prog"]').click();
   $('whoami').textContent = 'Angemeldet als '+USER.name+' ('+(ROLE_TXT[USER.rolle] || USER.rolle)+').';
+  $('fTypFw').hidden = $('fTypFw').disabled = !isAdmin();
+  if (!isAdmin() && $('fTyp').value === 'Fallwild') $('fTyp').value = 'Sichtung';
+  const wk = $('fWild').value || store.get('fWild', SW);
+  $('fWild').innerHTML = wildAktiv().map(w => '<option'+(w.name === wk ? ' selected' : '')+'>'+esc(w.name)+'</option>').join('');
+  $('fOrte').innerHTML = PLACES.map(p => '<option>'+esc(p.name)+'</option>').join('');
+  $('fTeil').innerHTML = '<option value="">aus dem Ort / unbekannt</option>'+Object.keys(CAMS).map(k => '<option value="'+k+'">'+esc(CAMS[k].name)+'</option>').join('');
   setTyp();
   if (!$('fDate').value){ const n = new Date(); $('fDate').value = iso(n); $('fTime').value = pad(n.getHours())+':'+pad(n.getMinutes()); $('fDate2').value = iso(n); $('fTime2').value = $('fTime').value; }
-  const last = SHEET.slice(-20).reverse();
+  const lw = store.get('fListWild', '');
+  $('fListWild').innerHTML = '<option value="">alle</option>'+[...new Set(WILDARTEN.map(w => w.name).concat(SHEET.map(wildOf).filter(Boolean)))].map(w => '<option'+(w === lw ? ' selected' : '')+'>'+esc(w)+'</option>').join('')+
+    '<option value="Kamera aus"'+(lw === 'Kamera aus' ? ' selected' : '')+'>nur Kamera-Ausfälle</option>';
+  const fl = $('fListWild').value;
+  const last = SHEET.filter(s => !fl || (fl === 'Kamera aus' ? s.typ === 'Kamera aus' : s.typ !== 'Kamera aus' && wildOf(s) === fl)).slice(-30).reverse();
   $('fList').innerHTML = last.length ? last.map(s => {
-    const aus = s.typ === 'Kamera aus', mayDel = USER.rolle === 'admin' || (canWrite && s.von === USER.name);
-    return '<tr><td>'+esc(dmy(s.datum))+'</td><td>'+esc(s.uhrzeit)+'</td><td>'+(aus ? '' : esc(s.stueck))+'</td><td>'+esc(s.ort)+
+    const aus = s.typ === 'Kamera aus', mayDel = USER.rolle === 'admin' || (canWrite && s.von === USER.name && !s.erlegt);
+    return '<tr><td>'+esc(dmy(s.datum))+'</td><td>'+esc(s.uhrzeit)+'</td><td>'+(aus ? '' : esc(wildOf(s)))+'</td><td>'+(aus ? '' : esc(s.stueck))+'</td><td>'+esc(s.ort)+
       (aus ? '<br><span class="note">Kamera aus bis '+esc(dmy(s.bisDatum))+' '+esc(s.bisUhrzeit)+'</span>' : '')+
       (s.notiz ? '<br><span class="note">'+esc(s.notiz)+'</span>' : '')+'</td><td>'+(s.erlegt ? esc(s.erlegt) : '')+'</td><td>'+esc(s.von)+'</td><td>'+
       (mayDel ? '<button class="btn ghost" data-del="'+esc(s.id)+'">löschen</button>' : '')+'</td></tr>';
-  }).join('') : '<tr><td colspan="7" class="note">Noch keine Einträge.</td></tr>';
+  }).join('') : '<tr><td colspan="8" class="note">Noch keine Einträge.</td></tr>';
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     const s = SHEET.find(x => x.id === b.dataset.del);
-    if (!s || !confirm('Eintrag vom '+s.datum.split('-').reverse().join('.')+' '+s.uhrzeit+' ('+s.ort+') wirklich löschen?')) return;
+    if (!s || !confirm('Eintrag vom '+s.datum.split('-').reverse().join('.')+' '+s.uhrzeit+' ('+s.ort+') wirklich löschen?'+(s.erlegt ? '\n\nDie erlegten Stücke verschwinden damit auch aus der Streckenliste.' : ''))) return;
     b.disabled = true;
     try { const r = await api({action:'delete', id:s.id}); if (!r.ok) throw new Error(r.error); await reloadSheet(); }
     catch (e) { alert('Löschen hat nicht geklappt: '+e.message); b.disabled = false; }
   });
 }
 $('fSave').onclick = async () => {
-  const typ = $('fTyp').value;
-  const s = {typ, datum:$('fDate').value, uhrzeit:$('fTime').value, ort:$('fOrt').value, notiz:$('fNote').value.trim()};
-  if (typ === 'Sichtung'){ s.stueck = +$('fN').value || 1; s.erlegt = Math.max(0, +$('fX').value || 0);
+  const typ = $('fTyp').value, fw = typ === 'Fallwild', wild = $('fWild').value || SW;
+  const s = {typ, datum:$('fDate').value, uhrzeit:$('fTime').value, ort: fw ? $('fOrtFrei').value.trim() : $('fOrt').value, notiz:$('fNote').value.trim()};
+  if (typ === 'Sichtung'){ s.wildart = wild; s.stueck = +$('fN').value || 1; s.erlegt = isAdmin() ? Math.max(0, +$('fX').value || 0) : 0;
     if (s.erlegt > s.stueck){ $('fMsg').textContent = 'Es können nicht mehr Stück erlegt als gesehen sein.'; return; } }
-  else { s.bisDatum = $('fDate2').value; s.bisUhrzeit = $('fTime2').value; }
-  if (!s.datum || !s.uhrzeit || (typ !== 'Sichtung' && (!s.bisDatum || !s.bisUhrzeit))){ $('fMsg').textContent = 'Bitte Datum und Uhrzeit angeben.'; return; }
-  if (typ !== 'Sichtung' && s.bisDatum+s.bisUhrzeit < s.datum+s.uhrzeit){ $('fMsg').textContent = 'Das Ende liegt vor dem Anfang.'; return; }
-  store.set('ort', s.ort);
+  else if (!fw){ s.bisDatum = $('fDate2').value; s.bisUhrzeit = $('fTime2').value; }
+  if (!s.datum || !s.uhrzeit || (typ === 'Kamera aus' && (!s.bisDatum || !s.bisUhrzeit))){ $('fMsg').textContent = 'Bitte Datum und Uhrzeit angeben.'; return; }
+  if (typ === 'Kamera aus' && s.bisDatum+s.bisUhrzeit < s.datum+s.uhrzeit){ $('fMsg').textContent = 'Das Ende liegt vor dem Anfang.'; return; }
+  const stk = stkRead($('fStk'));
+  if (stk.some(x => x.gewicht && !(+x.gewicht.replace(',', '.') > 0))){ $('fMsg').textContent = 'Gewicht bitte als Zahl, z. B. 14,5.'; return; }
+  if (fw && !s.ort){ $('fMsg').textContent = 'Bitte den Ort angeben (z. B. Straße oder Sitz).'; return; }
+  if (s.erlegt && !schonOk(wild, s.datum, stk)) return;
+  if (s.erlegt) s.strecke = stk.map(x => ({...x, bereich: placeArea(s.ort)}));
+  if (!fw) store.set('ort', s.ort);
+  store.set('fWild', wild);
   $('fSave').disabled = true; $('fMsg').textContent = 'Speichere …';
   try {
-    const r = await api({action:'add', sighting:s});
-    if (!r.ok) throw new Error(r.error);
-    $('fMsg').textContent = typ === 'Sichtung' ? 'Gespeichert ✓ '+s.stueck+' Stück'+(s.erlegt ? ', davon '+s.erlegt+' erlegt' : '')+', '+s.ort+', '+dmy(s.datum)+' '+s.uhrzeit+' Uhr'
+    if (fw){
+      for (const x of stk){
+        const r = await api({action:'strecke', stueck:{...x, wildart:wild, abgang:FALLWILD, datum:s.datum, uhrzeit:s.uhrzeit, ort:s.ort, bereich:$('fTeil').value, notiz:s.notiz}});
+        if (!r.ok) throw new Error(r.error);
+      }
+    } else {
+      const r = await api({action:'add', sighting:s});
+      if (!r.ok) throw new Error(r.error);
+    }
+    $('fMsg').textContent = fw ? 'Gespeichert ✓ '+stk.length+' Stück '+wild+' als Fallwild/Verkehr, '+s.ort+', '+dmy(s.datum)
+      : typ === 'Sichtung' ? 'Gespeichert ✓ '+s.stueck+' Stück '+wild+(s.erlegt ? ', davon '+s.erlegt+' erlegt' : '')+', '+s.ort+', '+dmy(s.datum)+' '+s.uhrzeit+' Uhr'
       : 'Gespeichert ✓ '+s.ort+' aus von '+dmy(s.datum)+' '+s.uhrzeit+' bis '+dmy(s.bisDatum)+' '+s.bisUhrzeit;
-    $('fX').value = 0; $('fNote').value = ''; $('fN').value = 1;
+    $('fX').value = 0; $('fNote').value = ''; $('fN').value = 1; $('fOrtFrei').value = ''; $('fStk').innerHTML = ''; $('fStk').dataset.key = '';
     await reloadSheet();
   } catch (e) {
     $('fMsg').textContent = 'Nicht gespeichert: '+(e.message === 'Failed to fetch' ? 'keine Verbindung' : e.message)+'. Bitte nochmal versuchen.';
