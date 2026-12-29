@@ -200,7 +200,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
   <div>
     <h1 id="title">Revier Manager</h1>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 19:51</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 20:08</div>
   </div>
   <div style="min-width:200px" id="camBox">
     <label for="cam">Revierteil für die Prognose</label>
@@ -281,7 +281,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
 
 <section class="panel" id="add">
   <div class="card">
-    <h2>Eintragen</h2>
+    <h2 id="fHead">Eintragen</h2>
     <div class="row" style="margin-bottom:8px">
       <div style="min-width:220px"><label for="fTyp">Was?</label><select id="fTyp"><option value="Sichtung">Wild gesehen / erlegt</option><option value="Kamera aus">Kamera ausgefallen</option><option value="Fallwild" id="fTypFw">Fallwild / Verkehr</option></select></div>
       <div class="sOnly fOnly" style="min-width:150px"><label for="fWild">Wildart</label><select id="fWild"></select></div>
@@ -300,6 +300,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
     <div class="row" style="margin-top:8px">
       <div style="flex:2"><label for="fNote">Notiz (optional)</label><input id="fNote" maxlength="300" placeholder="z. B. Bache mit Frischlingen"></div>
       <div style="flex:0 0 auto"><button class="btn" id="fSave">Speichern</button></div>
+      <div style="flex:0 0 auto" id="fCancelBox" hidden><button class="btn ghost" id="fCancel">Abbrechen</button></div>
     </div>
     <div id="fStk"></div>
     <p class="note aOnly" hidden>Wichtig für die Auswertung: Nächte, in denen eine Kamera aus war, zählen sonst als „keine Sauen“.</p>
@@ -309,9 +310,12 @@ table.st td.wrap{white-space:normal;min-width:140px}
   </div>
   <div class="card">
     <div class="row" style="margin-bottom:6px"><div><h2 style="margin:0">Letzte Einträge</h2></div>
-      <div style="max-width:200px"><label for="fListWild">Wildart</label><select id="fListWild"></select></div></div>
+      <div style="max-width:200px"><label for="fListWild">Wildart</label><select id="fListWild"></select></div>
+      <div style="max-width:220px"><label for="fSearch">Suchen (Datum, Ort, Notiz)</label><input id="fSearch" type="search" placeholder="z. B. 12.2025"></div></div>
     <div style="overflow-x:auto"><table><thead><tr><th>Datum</th><th>Uhrzeit</th><th>Wildart</th><th>Stück</th><th>Ort</th><th>Erlegt</th><th>Von</th><th></th></tr></thead><tbody id="fList"></tbody></table></div>
-    <p class="note">Alle Einträge stehen dauerhaft in der Google-Tabelle des Reviers.</p>
+    <div id="fMore" style="margin-top:8px"></div>
+    <p class="note">Alle Einträge stehen dauerhaft in der Google-Tabelle des Reviers. Mit „ändern“ lädst du einen Eintrag oben ins Formular.
+    Eigene Einträge kann jeder ändern, Einträge mit Abschuss und fremde Einträge nur der Admin.</p>
   </div>
   <div class="card note"><span id="whoami"></span> Dein Code ist auf diesem Gerät gespeichert. <button class="btn ghost" id="logout" style="margin-left:8px">Abmelden</button></div>
 </section>
@@ -435,7 +439,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '29.12.2026 19:51';
+const VERSION = '29.12.2026 20:08';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 // „Gesamtes Revier“: alle Revierteile zusammen (Grundeinstellung); je Nacht zählt der Revierteil mit der besten Chance
@@ -2162,7 +2166,8 @@ async function mockApi(body){
   const adds = store.get('mockAdds', []), dels = store.get('mockDels', []), M = store.get('mockStrecke', null);
   const [config, base, sbase] = await Promise.all([fetch('config.json').then(r => r.json()), fetch('sightings.json').then(r => r.json()),
     fetch('strecke.json').then(r => r.ok ? r.json() : []).catch(() => [])]);
-  const list = base.map((s, i) => ({...s, id:'x'+i, wildart: s.typ === 'Kamera aus' ? '' : s.wildart || SW})).concat(adds).filter(s => !dels.includes(s.id));
+  const edits = store.get('mockEdits', {});
+  const list = base.map((s, i) => ({...s, id:'x'+i, wildart: s.typ === 'Kamera aus' ? '' : s.wildart || SW})).concat(adds).filter(s => !dels.includes(s.id)).map(s => edits[s.id] || s);
   // wie „datenAktualisieren“: alte Abschüsse bekommen je Stück eine Strecke-Zeile
   let strecke = M || sbase.slice();
   if (!M){
@@ -2184,6 +2189,21 @@ async function mockApi(body){
     adds.push(s); store.set('mockAdds', adds);
     st.forEach((x, i) => strecke.push({...x, id:'ms'+Date.now()+i, sichtung:s.id, wildart:s.wildart, abgang:'erlegt', datum:s.datum, uhrzeit:s.uhrzeit, ort:s.ort, von:user.name}));
     save(); return {ok:true, id:s.id};
+  }
+  if (body.action === 'update'){
+    const s = list.find(x => x.id === body.sighting.id);
+    if (!s) return {ok:false, error:'Eintrag nicht gefunden'};
+    if (!admin && s.von !== user.name) return {ok:false, error:'Nur eigene Einträge ändern'};
+    if (!admin && s.erlegt > 0) return {ok:false, error:'Einträge mit Abschuss ändert nur der Admin'};
+    const n = {...body.sighting, typ:s.typ, von:s.von, erlegt: s.typ === 'Sichtung' && admin ? +body.sighting.erlegt || 0 : s.erlegt || 0};
+    if (n.erlegt < (s.erlegt || 0)) return {ok:false, error:'Weniger erlegt geht nur unter „Strecke“: dort das Stück löschen'};
+    const st = n.strecke || []; delete n.strecke;
+    if (s.typ === 'Kamera aus') n.wildart = '';
+    edits[s.id] = n; store.set('mockEdits', edits);
+    strecke.filter(x => x.sichtung === s.id).forEach(x => x.wildart = n.wildart);
+    for (let k = strecke.filter(x => x.sichtung === s.id).length, j = 0; k < n.erlegt; k++, j++)
+      strecke.push({...(st[j] || {}), id:'ms'+Date.now()+k, sichtung:s.id, wildart:n.wildart, abgang:'erlegt', datum:n.datum, uhrzeit:n.uhrzeit, ort:n.ort, von:user.name});
+    save(); return {ok:true};
   }
   if (body.action === 'delete'){
     const s = list.find(x => x.id === body.id);
@@ -2282,14 +2302,41 @@ function setTyp(){
 // Abschuss-Details je Stück (nur Admin) bzw. Fallwild-Details
 function stkUpdate(){
   const typ = $('fTyp').value, fw = typ === 'Fallwild', w = $('fWild').value || SW;
-  const n = fw ? Math.max(1, Math.min(20, +$('fN').value || 1)) : typ === 'Sichtung' && isAdmin() ? Math.max(0, Math.min(20, +$('fX').value || 0)) : 0;
+  // beim Ändern nur für die neu dazukommenden erlegten Stücke
+  const n = fw ? Math.max(1, Math.min(20, +$('fN').value || 1)) : typ === 'Sichtung' && isAdmin() ? Math.max(0, Math.min(20, (+$('fX').value || 0) - (EDIT ? EDIT.erlegt || 0 : 0))) : 0;
   const keep = stkRead($('fStk')), key = typ+'|'+w;
   $('fStk').innerHTML = n ? '<h3>'+(fw ? 'Fallwild / Verkehr' : 'Erlegt')+' – Angaben je Stück</h3>'+stkHtml(n, w, fw, $('fStk').dataset.key === key ? keep : []) : '';
   $('fStk').dataset.key = key;
 }
 ['fTyp','fWild','fN','fX'].forEach(id => $(id).addEventListener(id === 'fTyp' ? 'change' : 'input', id === 'fTyp' ? setTyp : stkUpdate));
 $('fWild').addEventListener('change', stkUpdate);
-$('fListWild').onchange = () => { store.set('fListWild', $('fListWild').value); renderAdd(); };
+$('fListWild').onchange = () => { store.set('fListWild', $('fListWild').value); LIST_N = 30; renderAdd(); };
+$('fSearch').oninput = () => { LIST_N = 30; renderAdd(); };
+// Eintrag nachträglich ändern: lädt ihn oben ins Formular
+let EDIT = null, LIST_N = 30;
+function startEdit(s){
+  EDIT = {...s, erlegt: s.erlegt || 0};
+  $('fTyp').value = s.typ === 'Kamera aus' ? 'Kamera aus' : 'Sichtung'; $('fTyp').disabled = true;
+  setTyp();
+  if (s.typ !== 'Kamera aus'){ if (![...$('fWild').options].some(o => o.value === wildOf(s))) $('fWild').insertAdjacentHTML('beforeend', '<option>'+esc(wildOf(s))+'</option>'); $('fWild').value = wildOf(s); }
+  if (![...$('fOrt').options].some(o => o.value === s.ort)) $('fOrt').insertAdjacentHTML('beforeend', '<option>'+esc(s.ort)+'</option>');
+  $('fOrt').value = s.ort; $('fDate').value = s.datum; $('fTime').value = s.uhrzeit; $('fNote').value = s.notiz || '';
+  $('fN').value = s.stueck || 1; $('fX').value = s.erlegt || 0; $('fX').min = s.erlegt || 0;
+  if (s.typ === 'Kamera aus'){ $('fDate2').value = s.bisDatum; $('fTime2').value = s.bisUhrzeit; }
+  $('fHead').textContent = 'Eintrag ändern ('+dmy(s.datum)+' '+s.uhrzeit+')';
+  $('fSave').textContent = 'Änderung speichern'; $('fCancelBox').hidden = false;
+  $('fMsg').textContent = s.erlegt ? 'Klasse, Gewicht und Schütze der erlegten Stücke änderst du unter „Strecke“.' : '';
+  $('fStk').innerHTML = ''; $('fStk').dataset.key = ''; stkUpdate();
+  $('add').scrollIntoView({behavior:'smooth', block:'start'});
+}
+function endEdit(){
+  EDIT = null; $('fTyp').disabled = false; $('fX').min = 0;
+  $('fHead').textContent = 'Eintragen'; $('fSave').textContent = 'Speichern'; $('fCancelBox').hidden = true;
+  $('fX').value = 0; $('fNote').value = ''; $('fN').value = 1; $('fStk').innerHTML = ''; $('fStk').dataset.key = '';
+  const n = new Date(); $('fDate').value = iso(n); $('fTime').value = pad(n.getHours())+':'+pad(n.getMinutes());
+  setTyp();
+}
+$('fCancel').onclick = () => { endEdit(); $('fMsg').textContent = ''; };
 function renderAdd(){
   const canWrite = USER.rolle === 'admin' || USER.rolle === 'eintragen';
   $('tabAdd').hidden = !canWrite;
@@ -2306,15 +2353,20 @@ function renderAdd(){
   const lw = store.get('fListWild', '');
   $('fListWild').innerHTML = '<option value="">alle</option>'+[...new Set(WILDARTEN.map(w => w.name).concat(SHEET.map(wildOf).filter(Boolean)))].map(w => '<option'+(w === lw ? ' selected' : '')+'>'+esc(w)+'</option>').join('')+
     '<option value="Kamera aus"'+(lw === 'Kamera aus' ? ' selected' : '')+'>nur Kamera-Ausfälle</option>';
-  const fl = $('fListWild').value;
-  const last = SHEET.filter(s => !fl || (fl === 'Kamera aus' ? s.typ === 'Kamera aus' : s.typ !== 'Kamera aus' && wildOf(s) === fl)).slice(-30).reverse();
+  const fl = $('fListWild').value, q = $('fSearch').value.trim().toLowerCase();
+  const hit = SHEET.filter(s => (!fl || (fl === 'Kamera aus' ? s.typ === 'Kamera aus' : s.typ !== 'Kamera aus' && wildOf(s) === fl)) &&
+    (!q || [dmy(s.datum), s.uhrzeit, s.ort, s.notiz, s.typ === 'Kamera aus' ? 'Kamera aus' : wildOf(s), s.von].join(' ').toLowerCase().includes(q)));
+  const last = hit.slice(-LIST_N).reverse();
+  $('fMore').innerHTML = hit.length > LIST_N ? '<button class="btn ghost" id="fMoreBtn">Weitere anzeigen ('+LIST_N+' von '+hit.length+')</button>' : '<span class="note">'+hit.length+(hit.length === 1 ? ' Eintrag' : ' Einträge')+'</span>';
+  if ($('fMoreBtn')) $('fMoreBtn').onclick = () => { LIST_N += 50; renderAdd(); };
   $('fList').innerHTML = last.length ? last.map(s => {
     const aus = s.typ === 'Kamera aus', mayDel = USER.rolle === 'admin' || (canWrite && s.von === USER.name && !s.erlegt);
     return '<tr><td>'+esc(dmy(s.datum))+'</td><td>'+esc(s.uhrzeit)+'</td><td>'+(aus ? '' : esc(wildOf(s)))+'</td><td>'+(aus ? '' : esc(s.stueck))+'</td><td>'+esc(s.ort)+
       (aus ? '<br><span class="note">Kamera aus bis '+esc(dmy(s.bisDatum))+' '+esc(s.bisUhrzeit)+'</span>' : '')+
       (s.notiz ? '<br><span class="note">'+esc(s.notiz)+'</span>' : '')+'</td><td>'+(s.erlegt ? esc(s.erlegt) : '')+'</td><td>'+esc(s.von)+'</td><td>'+
-      (mayDel ? '<button class="btn ghost" data-del="'+esc(s.id)+'">löschen</button>' : '')+'</td></tr>';
-  }).join('') : '<tr><td colspan="8" class="note">Noch keine Einträge.</td></tr>';
+      (mayDel ? '<span style="display:inline-flex;gap:4px"><button class="btn ghost" data-edit="'+esc(s.id)+'">ändern</button><button class="btn ghost" data-del="'+esc(s.id)+'">löschen</button></span>' : '')+'</td></tr>';
+  }).join('') : '<tr><td colspan="8" class="note">'+(q || fl ? 'Nichts gefunden.' : 'Noch keine Einträge.')+'</td></tr>';
+  document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => startEdit(SHEET.find(x => x.id === b.dataset.edit)));
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     const s = SHEET.find(x => x.id === b.dataset.del);
     if (!s || !confirm('Eintrag vom '+s.datum.split('-').reverse().join('.')+' '+s.uhrzeit+' ('+s.ort+') wirklich löschen?'+(s.erlegt ? '\n\nDie erlegten Stücke verschwinden damit auch aus der Streckenliste.' : ''))) return;
@@ -2334,7 +2386,9 @@ $('fSave').onclick = async () => {
   const stk = stkRead($('fStk'));
   if (stk.some(x => x.gewicht && !(+x.gewicht.replace(',', '.') > 0))){ $('fMsg').textContent = 'Gewicht bitte als Zahl, z. B. 14,5.'; return; }
   if (fw && !s.ort){ $('fMsg').textContent = 'Bitte den Ort angeben (z. B. Straße oder Sitz).'; return; }
-  if (s.erlegt && !schonOk(wild, s.datum, stk)) return;
+  if (EDIT){ s.id = EDIT.id;
+    if (s.erlegt < EDIT.erlegt){ $('fMsg').textContent = 'Weniger erlegt geht nur unter „Strecke“: dort das Stück löschen.'; return; } }
+  if (stk.length && !fw && !schonOk(wild, s.datum, stk)) return;
   if (s.erlegt) s.strecke = stk.map(x => ({...x, bereich: placeArea(s.ort)}));
   if (!fw) store.set('ort', s.ort);
   store.set('fWild', wild);
@@ -2346,10 +2400,12 @@ $('fSave').onclick = async () => {
         if (!r.ok) throw new Error(r.error);
       }
     } else {
-      const r = await api({action:'add', sighting:s});
+      const r = await api({action: EDIT ? 'update' : 'add', sighting:s});
       if (!r.ok) throw new Error(r.error);
     }
-    $('fMsg').textContent = fw ? 'Gespeichert ✓ '+stk.length+' Stück '+wild+' als Fallwild/Verkehr, '+s.ort+', '+dmy(s.datum)
+    const was = EDIT;
+    if (was) endEdit();
+    $('fMsg').textContent = was ? 'Geändert ✓ '+(typ === 'Sichtung' ? s.stueck+' Stück '+wild+', ' : 'Kamera-Ausfall, ')+s.ort+', '+dmy(s.datum)+' '+s.uhrzeit+' Uhr' : fw ? 'Gespeichert ✓ '+stk.length+' Stück '+wild+' als Fallwild/Verkehr, '+s.ort+', '+dmy(s.datum)
       : typ === 'Sichtung' ? 'Gespeichert ✓ '+s.stueck+' Stück '+wild+(s.erlegt ? ', davon '+s.erlegt+' erlegt' : '')+', '+s.ort+', '+dmy(s.datum)+' '+s.uhrzeit+' Uhr'
       : 'Gespeichert ✓ '+s.ort+' aus von '+dmy(s.datum)+' '+s.uhrzeit+' bis '+dmy(s.bisDatum)+' '+s.bisUhrzeit;
     $('fX').value = 0; $('fNote').value = ''; $('fN').value = 1; $('fOrtFrei').value = ''; $('fStk').innerHTML = ''; $('fStk').dataset.key = '';
