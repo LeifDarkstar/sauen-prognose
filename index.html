@@ -36,6 +36,7 @@ h1{font-size:22px;margin:0;letter-spacing:-.01em}
 .ver{display:inline-block;margin-top:5px;font-size:11px;color:var(--muted);background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
 nav{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 16px}
 nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:999px;font:inherit;cursor:pointer}
+nav .navright{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 nav button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .panel{display:none}.panel.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
@@ -187,7 +188,7 @@ h3{font-size:14px;margin:14px 0 6px}
   <div>
     <h1 id="title">Revier Manager</h1>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 18:59</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 19:15</div>
   </div>
   <div style="min-width:200px" id="camBox">
     <label for="cam">Revierteil für die Prognose</label>
@@ -210,8 +211,8 @@ h3{font-size:14px;margin:14px 0 6px}
   <button data-tab="prog" class="on">Prognose</button>
   <button data-tab="revier">Revier</button>
   <button data-tab="add" id="tabAdd">Eintragen</button>
-  <button data-tab="stats">Auswertung</button>
-  <button data-tab="how">So rechnet das Tool</button>
+  <span class="navright"><button data-tab="stats">Auswertung</button>
+  <button data-tab="how">So rechnet das Tool</button></span>
 </nav>
 
 <section class="panel on" id="prog">
@@ -380,9 +381,14 @@ h3{font-size:14px;margin:14px 0 6px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '29.12.2026 18:59';
+const VERSION = '29.12.2026 19:15';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
+// „Gesamtes Revier“: alle Revierteile zusammen (Grundeinstellung); je Nacht zählt der Revierteil mit der besten Chance
+const ALL = 'ALL';
+const areaName = k => k === ALL ? 'gesamtes Revier' : (CAMS[k] || {}).name || '';
+const inSel = (k, sel) => sel === ALL || k === sel;
+const firstCam = () => CAMS[Object.keys(CAMS)[0]];
 const MAIS = {normal:[1,''], milk:[1.15,'Mais in Milchreife'], harvest:[1.2,'Mais frisch geerntet'], none:[0.95,'kein Mais']};
 const MAST = {normal:[1,''], strong:[0.85,'starke Mast im Wald'], none:[1.05,'keine Mast']};
 const WD = ['N','NO','O','SO','S','SW','W','NW'];
@@ -794,6 +800,15 @@ function buildNights(){
     }
     NIGHTS[k] = list;
   }
+  // gesamtes Revier: beste Chance je Nacht, Ansitz-Wind über alle Hochsitze
+  const keys = Object.keys(NIGHTS);
+  if (keys.length) NIGHTS[ALL] = NIGHTS[keys[0]].map((c0, idx) => {
+    const parts = keys.map(k => ({k, c: NIGHTS[k].find(x => x.i === c0.i)})).filter(p => p.c);
+    const top = parts.reduce((a, p) => !a || p.c.s.p > a.c.s.p ? p : a, null);
+    const seats = parts.flatMap(p => p.c.a.seats || []);
+    const best = seats.reduce((a, s) => !a || s.score > a.score ? s : a, null);
+    return {...top.c, area: top.k, a: best ? {...best, seats} : {k:'mid', none:true, seat:{name:'–'}, hours:[], seats:[]}};
+  });
 }
 
 function level(p){
@@ -833,7 +848,7 @@ function render(){
   $('stripNote').innerHTML = 'Zahl = Chance, dass Sauen kommen · Punkt = Ansitz-Wind im besten Fenster. ' + (top && top.s.p >= .2
     ? '<b>★ Beste Jagdnacht: '+(top.i===0?'heute':dayLabel(top))+' am Sitz '+top.a.seat.name+'</b> – Sauen wahrscheinlich und Wind passt.'
     : goodN ? 'Wind passt in '+goodN+' der nächsten 7 Nächte, aber dann kommen Sauen eher selten.'
-    : '<b>In den nächsten 7 Nächten hat an der '+CAMS[cam].name+' kein Hochsitz guten Wind.</b>');
+    : '<b>In den nächsten 7 Nächten hat '+(cam === ALL ? 'im ganzen Revier' : 'an der '+areaName(cam))+' kein Hochsitz guten Wind.</b>');
   document.querySelectorAll('.day').forEach(b => b.onclick = () => { SEL = +b.dataset.i; render(); });
 
   // Detail
@@ -851,7 +866,7 @@ function render(){
   $('detail').innerHTML =
     '<div class="nhead"><span class="nday">'+(c.i===0?'Heute Nacht':dayLabel(c))+(c===top&&c.s.p>=.2?' · ★ beste Jagdnacht':'')+'</span><span class="ndate">'+c.d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' → '+new Date(c.d.getTime()+864e5).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+'</span></div>'+
     '<div class="pct" style="color:'+col+'">'+Math.round(c.s.p*100)+' %</div>'+
-    '<div class="lvl" style="color:'+col+'">'+lab+' · '+CAMS[cam].name+'</div>'+
+    '<div class="lvl" style="color:'+col+'">'+lab+' · '+(cam === ALL ? 'gesamtes Revier (am besten: '+esc(areaName(c.area))+')' : esc(areaName(cam)))+'</div>'+
     '<div class="bar"><i style="width:'+Math.min(100,c.s.p/.5*100)+'%;background:'+col+'"></i></div>'+
     '<div class="meta">'+
       '<span class="chip">'+arrowSvg(c.f.wdir, 13)+' '+WD[c.f.wsec]+' '+Math.round(c.f.wind)+' km/h</span>'+
@@ -969,7 +984,7 @@ function initMap(){
     $('map').innerHTML = '<div class="mapfail">Karte konnte nicht geladen werden (keine Internetverbindung?).</div>';
     return;
   }
-  const c0 = CAMS[store.get('cam','A')] || CAMS.A;
+  const c0 = CAMS[store.get('cam', ALL)] || firstCam();
   MAP = L.map('map', {zoomControl:true, attributionControl:true}).setView([c0.lat, c0.lon], 16);
   const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap-Mitwirkende'});
   const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Luftbild © Esri'});
@@ -983,6 +998,14 @@ function initMap(){
   COMPASS = L.control({position:'topright'});
   COMPASS.onAdd = () => { const d = L.DomUtil.create('div'); d.id = 'compass'; return d; };
   COMPASS.addTo(MAP);
+}
+function focusCam(){
+  if (!MAP) return;
+  const c = CAMS[$('cam').value];
+  if (c) return MAP.flyTo([c.lat, c.lon], Math.max(MAP.getZoom(), 16), {duration:.6});
+  // gesamtes Revier: alle Kameras und Sitze ins Bild
+  const pts = Object.values(CAMS).map(x => [x.lat, x.lon]).concat((DATA.seats || []).map(s => [s.lat, s.lon]));
+  if (pts.length) MAP.flyToBounds(pts, {padding:[30, 30], maxZoom:16, duration:.6});
 }
 function destPoint(lat, lon, bearing, meters){
   const R = 6371000, d = meters/R, b = bearing*RAD, p1 = lat*RAD, l1 = lon*RAD;
@@ -1004,16 +1027,16 @@ function renderMap(c){
       if (SHOW.sitz && SHOW.witterung && vm && vm.k !== 'calm'){
         const pts = [[s.seat.lat, s.seat.lon]];
         for (let a = -25; a <= 25; a += 5) pts.push(destPoint(s.seat.lat, s.seat.lon, vm.down + a, len));
-        L.polygon(pts, {color:VERD[vm.k].color(), weight:1.5, fillColor:VERD[vm.k].color(), fillOpacity: k === sel ? .4 : .18, interactive:false}).addTo(LAYER);
+        L.polygon(pts, {color:VERD[vm.k].color(), weight:1.5, fillColor:VERD[vm.k].color(), fillOpacity: inSel(k, sel) ? .4 : .18, interactive:false}).addTo(LAYER);
       }
-      const isSel = k === sel && s === selSeat(n);
+      const isSel = inSel(k, sel) && s.seat === (selSeat(c) || {}).seat;
       const icon = '<div class="seatpin'+(isSel ? ' sel' : '')+'"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 22 L8 9 H16 L20 22" fill="none" stroke="#fff" stroke-width="2"/><rect x="6" y="3" width="12" height="7" rx="1" fill="'+fc+'" stroke="#fff" stroke-width="1.5"/></svg><span>'+esc(s.seat.name)+(s.seat === n.a.seat && n.a.k !== 'bad' ? ' ★' : '')+'</span></div>';
       if (SHOW.sitz) L.marker([s.seat.lat, s.seat.lon], {icon: L.divIcon({className:'', html:icon, iconSize:[0,0]}), zIndexOffset:500})
-        .on('click', () => { if (k !== sel){ $('cam').value = k; store.set('cam', k); } pickSeat(s.seat.name); }).addTo(LAYER);
+        .on('click', () => { if (sel !== ALL && k !== sel){ $('cam').value = k; store.set('cam', k); } pickSeat(s.seat.name); }).addTo(LAYER);
       // Schussfeld für alle Sitze; die im anderen Bereich etwas blasser
       if (SHOW.sitz && SHOW.schuss){
         const fp = [[s.seat.lat, s.seat.lon]].concat(s.seat.rays.map(r => destPoint(s.seat.lat, s.seat.lon, r[0], r[1])));
-        L.polygon(fp, {color:'#ffffff', weight: isSel ? 2 : 1.2, opacity: isSel ? .95 : k === sel ? .75 : .5, dashArray: isSel ? null : '3 4', fillColor:'#ffffff', fillOpacity: isSel ? .12 : .07, interactive:false}).addTo(LAYER);
+        L.polygon(fp, {color:'#ffffff', weight: isSel ? 2 : 1.2, opacity: isSel ? .95 : inSel(k, sel) ? .75 : .5, dashArray: isSel ? null : '3 4', fillColor:'#ffffff', fillOpacity: isSel ? .12 : .07, interactive:false}).addTo(LAYER);
       }
     });
     WECHSEL.filter(w => w.cam === k && SHOW.wechsel).forEach(w => {
@@ -1023,7 +1046,7 @@ function renderMap(c){
     const L1 = lastSighting(k);
     const html = '<div class="pindot" style="background:'+col+'"></div><div class="pin" style="border-color:'+col+'">'+
       '<b style="color:'+col+'">'+Math.round(n.s.p*100)+' %</b> '+cm.name+'<br><small>'+sinceText(L1)+'</small></div>';
-    L.marker([cm.lat, cm.lon], {icon: L.divIcon({className:'', html, iconSize:[0,0]}), zIndexOffset: k === sel ? 1000 : 0})
+    L.marker([cm.lat, cm.lon], {icon: L.divIcon({className:'', html, iconSize:[0,0]}), zIndexOffset: inSel(k, sel) ? 1000 : 0})
       .on('click', () => { $('cam').value = k; store.set('cam', k); render(); focusCam(); }).addTo(LAYER);
   }
   // Reviergrenze und weitere Punkte aus „Revier“
@@ -1037,7 +1060,7 @@ function renderMap(c){
   });
   // Mondbahn: Richtung des Mondes je Stunde, als Bogen um die Kamera
   // Mondbahn um den gewählten Hochsitz (ohne Wahl: bester Sitz der Nacht, ohne Sitz: Kamera)
-  const ms = selSeat(c), cmS = ms ? {lat:ms.seat.lat, lon:ms.seat.lon} : CAMS[sel], track = moonTrack(c.f.date, cmS.lat, cmS.lon).filter(p => p.alt > 0);
+  const ms = selSeat(c), cmS = ms ? {lat:ms.seat.lat, lon:ms.seat.lon} : CAMS[sel] || firstCam(), track = moonTrack(c.f.date, cmS.lat, cmS.lon).filter(p => p.alt > 0);
   const mcol = css('--moon');
   if (track.length && SHOW.mond){
     const rM = Math.max(220, 210 * 156543.03 * Math.cos(cmS.lat*RAD) / Math.pow(2, MAP.getZoom()));
@@ -1066,7 +1089,7 @@ function renderMap(c){
 function renderChart(c){
   const W = Math.max(380, Math.min(760, $('chart').clientWidth || 760)), H = 228, X0 = 22, X1 = W - 22, Y0 = 18, Y1 = 160;
   const hours = 13, xs = h => X0 + (X1 - X0) * h / hours; // h = Stunden ab 18:00
-  const cm = CAMS[$('cam').value];
+  const cm = CAMS[$('cam').value] || firstCam();
   const hist = DATA.hs[season(c.f.month)], vals = ORDER.map(h => hist[h]), vmax = Math.max(...vals, 1);
   const base = new Date(c.f.date+'T18:00');
   const hourOf = s => { if (!s) return null; const t = new Date(s); return (t - base) / 36e5; };
@@ -1189,8 +1212,8 @@ function applyRevier(){
   const d = rvDerive(DATA.revier, DATA, true);
   CAMS = d.cams; WECHSEL = d.wechsel; DATA.seats = d.seats; FIELD_FIX = d.fieldFix; PLACES = d.places; RV_AREA = d.area;
   const sel = $('cam'), keep = sel.value;
-  sel.innerHTML = Object.keys(CAMS).map(k => '<option value="'+k+'">'+esc(CAMS[k].name)+'</option>').join('');
-  sel.value = CAMS[keep] ? keep : Object.keys(CAMS)[0] || '';
+  sel.innerHTML = '<option value="'+ALL+'">Gesamtes Revier</option>'+Object.keys(CAMS).map(k => '<option value="'+k+'">'+esc(CAMS[k].name)+'</option>').join('');
+  sel.value = CAMS[keep] ? keep : ALL;
   if (RVMAP && !rvDirty()){ RV = rvClone(DATA.revier); RV_SAVED = JSON.stringify(RV); rvRender(); }
 }
 
@@ -1709,15 +1732,14 @@ $('fSave').onclick = async () => {
 function start(){
   STARTED = true;
   ['mais','mast'].forEach(id => { $(id).value = store.get(id, 'normal'); $(id).onchange = () => { store.set(id, $(id).value); buildNights(); render(); }; });
-  $('cam').value = store.get('cam', 'A');
-  if (!CAMS[$('cam').value]) $('cam').value = Object.keys(CAMS)[0];
+  $('cam').value = store.get('cam', ALL);
+  if (!CAMS[$('cam').value]) $('cam').value = ALL;
   $('cam').onchange = () => { store.set('cam', $('cam').value); render(); focusCam(); };
-  initMap();
+  initMap(); if (!CAMS[$('cam').value]) setTimeout(focusCam, 100);
   window.addEventListener('resize', () => { clearTimeout(RZ); RZ = setTimeout(() => { const l = NIGHTS[$('cam').value]; if (l && l[SEL]) renderChart(l[SEL]); }, 150); });
   const t = store.get('tab', 'prog'); const tb = document.querySelector('nav button[data-tab="'+t+'"]'); if (tb) tb.click();
   renderStats(); loadWeather();
 }
-function focusCam(){ if (MAP){ const c = CAMS[$('cam').value]; MAP.flyTo([c.lat, c.lon], Math.max(MAP.getZoom(), 16), {duration:.6}); } }
 let RZ;
 boot();
 </script>
