@@ -98,8 +98,6 @@ select,input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(
 .camrow b{display:block;font-size:13px}
 .mapcard{padding:0;overflow:hidden;position:relative;min-height:380px;margin:0}
 #map{position:absolute;inset:0;background:var(--bar-bg)}
-.maplegend{position:absolute;left:10px;bottom:22px;z-index:500;background:var(--card);color:var(--ink);border-radius:10px;padding:7px 10px;font-size:12px;box-shadow:0 1px 6px rgba(0,0,0,.2);max-width:240px}
-.maplegend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
 .compass{background:var(--card);color:var(--ink);border-radius:50%;width:96px;height:96px;box-shadow:0 1px 6px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center}
 .compinfo{text-align:center;font-size:12px;margin-top:5px;background:var(--card);color:var(--ink);border-radius:8px;padding:3px 6px;box-shadow:0 1px 6px rgba(0,0,0,.25);line-height:1.3}
 .pin{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:3px 7px;font-size:12px;white-space:nowrap;box-shadow:0 1px 5px rgba(0,0,0,.3);line-height:1.25;transform:translate(-100%,-50%);position:absolute;left:-14px;top:0}
@@ -175,7 +173,6 @@ h3{font-size:14px;margin:14px 0 6px}
     <div class="card detail" id="detail"></div>
     <div class="card mapcard">
       <div id="map"></div>
-      <div class="maplegend" id="maplegend">Fläche am Hochsitz = wohin deine Witterung zieht<br><i style="background:#2f7d3a"></i>passt &nbsp;<i style="background:#c08a1e"></i>knapp &nbsp;<i style="background:#a8473a"></i>Wald oder Wechsel<br><i style="background:transparent;border:2px dashed #7bbf6a"></i>Wald (OpenStreetMap)<br><i style="background:#e8873a;border-radius:50%"></i>Wechsel &nbsp;<i style="background:transparent;border:1px dashed #888"></i>Schussfeld (150 m, Rücken zum Wald)<br><i style="background:var(--moon);border-radius:50%"></i><span id="moonlegend">Mondbahn</span></div>
     </div>
   </div>
 
@@ -697,7 +694,6 @@ let MAP = null, LAYER = null, COMPASS = null;
 function initMap(){
   if (typeof L === 'undefined'){
     $('map').innerHTML = '<div class="mapfail">Karte konnte nicht geladen werden (keine Internetverbindung?).</div>';
-    $('maplegend').style.display = 'none';
     return;
   }
   const c0 = CAMS[store.get('cam','A')] || CAMS.A;
@@ -769,9 +765,6 @@ function renderMap(c){
       const html = '<div class="mpin'+(big ? ' big' : '')+'">'+(big ? moonIcon(c.m, 26) : '<i></i>')+'<span>'+pad(p.h)+(big ? ' Uhr · '+Math.round(p.alt)+'° hoch' : '')+'</span></div>';
       L.marker(pos(p), {icon: L.divIcon({className:'', html, iconSize:[0,0]}), interactive:false, zIndexOffset: big ? 900 : 0}).addTo(LAYER);
     });
-    $('moonlegend').textContent = 'Mondbahn ('+c.m.name+', '+Math.round(c.m.ill*100)+' %) – großer Mond: Mitte des besten Fensters';
-  } else {
-    $('moonlegend').textContent = 'Mond in dieser Nacht nicht über dem Horizont';
   }
 
   // Kompass mit Windpfeil (Nachtmittel)
