@@ -33,6 +33,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system
 header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
 h1{font-size:22px;margin:0;letter-spacing:-.01em}
 .sub{color:var(--muted);font-size:13px}
+.ver{display:inline-block;margin-top:5px;font-size:11px;color:var(--muted);background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
 nav{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 16px}
 nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:999px;font:inherit;cursor:pointer}
 nav button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -129,6 +130,43 @@ h2{font-size:17px;margin:0 0 10px}
 h3{font-size:14px;margin:14px 0 6px}
 .months{display:grid;grid-template-columns:40px repeat(12,1fr);gap:3px;font-size:11px;text-align:center}
 .months div{padding:5px 0;border-radius:4px}
+/* Revier verwalten */
+.rvtools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rvtools button{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:9px 12px;border-radius:10px;font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.rvtools button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.rvtools button i{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.rvsave{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.rvsave .btn:disabled{opacity:.45;cursor:default}
+.rvsave [hidden],.rvsave[hidden]{display:none}
+.rvdirty{color:var(--mid);font-weight:600;font-size:13px}
+.rvgrid{display:grid;grid-template-columns:1fr minmax(260px,340px);gap:12px;align-items:start}
+@media (max-width:760px){.rvgrid{grid-template-columns:1fr}}
+.rvmapcard{padding:0;overflow:hidden;position:relative;height:min(68vh,620px);min-height:380px;margin:0}
+#rvmap{position:absolute;inset:0;background:var(--bar-bg)}
+.rvside{margin:0}
+.rvside .f{margin-bottom:10px}
+.rvside .two{display:flex;gap:8px}.rvside .two>div{flex:1}
+.rvside input[type=range]{padding:0;height:34px}
+.rvside .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.rvside .chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)}
+.rvside .chk input{width:22px;height:22px}
+.rvpin{position:relative;width:40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.rvpin svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.rvpin span{position:absolute;top:36px;left:50%;transform:translateX(-50%);background:rgba(20,25,20,.75);color:#fff;font-size:11px;padding:0 5px;border-radius:4px;white-space:nowrap;pointer-events:none}
+.rvpin.off{opacity:.45}
+.rvpin.sel svg{filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 2px #fff)}
+.rvvert{width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:grab}
+.rvvert i{display:block;width:16px;height:16px;border-radius:50%;background:#ff9f1c;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.rvvert.sel i{width:22px;height:22px;background:#fff;border-color:#ff9f1c}
+.rvmid{width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.rvmid i{display:flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.85);color:#b85f00;font:700 14px/1 sans-serif;font-style:normal;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.rvrot{width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:grab}
+.rvrot i{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#fff;color:#1e2a1f;font:700 18px/1 sans-serif;font-style:normal;box-shadow:0 1px 5px rgba(0,0,0,.5)}
+.rvlist tr{cursor:pointer}
+.rvlist tr.off td{color:var(--muted)}
+.rvlist tr.sel td{background:var(--chip)}
+.gpin{transform:translate(-50%,-50%);position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.gpin span{font-size:10px;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000;white-space:nowrap}
 @media (max-width:520px){.hbar span:first-child{width:105px}.hbar b{width:88px}.pct{font-size:38px}.mapcard{min-height:340px}}
 </style>
 </head>
@@ -138,6 +176,7 @@ h3{font-size:14px;margin:14px 0 6px}
   <div>
     <h1 id="title">Sauen-Prognose</h1>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 13:10</div>
   </div>
   <div style="min-width:200px" id="camBox">
     <label for="cam">Kamera für die Prognose</label>
@@ -160,6 +199,7 @@ h3{font-size:14px;margin:14px 0 6px}
   <button data-tab="prog" class="on">Prognose</button>
   <button data-tab="add" id="tabAdd">Eintragen</button>
   <button data-tab="stats">Auswertung</button>
+  <button data-tab="revier">Revier</button>
   <button data-tab="how">So rechnet das Tool</button>
 </nav>
 
@@ -266,6 +306,30 @@ h3{font-size:14px;margin:14px 0 6px}
   </div>
 </section>
 
+<section class="panel" id="revier">
+  <div class="card">
+    <h2>Revier verwalten</h2>
+    <div class="rvtools" id="rvTools"></div>
+    <p class="note" id="rvHint" style="margin:8px 0 0"></p>
+    <div class="rvsave" id="rvSaveRow">
+      <button class="btn" id="rvSave" disabled>Speichern</button>
+      <button class="btn ghost" id="rvDiscard" disabled>Änderungen verwerfen</button>
+      <span class="rvdirty" id="rvDirty"></span>
+      <span class="note" id="rvArea" style="margin-left:auto"></span>
+    </div>
+    <p class="note" id="rvMsg" style="margin:6px 0 0"></p>
+  </div>
+  <div class="rvgrid">
+    <div class="card rvmapcard"><div id="rvmap"></div></div>
+    <div class="card rvside" id="rvSide"></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h3 style="margin-top:0">Alle Einrichtungen</h3>
+    <div style="overflow-x:auto"><table class="rvlist"><thead><tr><th>Art</th><th>Name</th><th>Bereich</th><th>Status</th></tr></thead><tbody id="rvList"></tbody></table></div>
+    <p class="note">Stillgelegte Einrichtungen sind ausgeblendet, alte Einträge behalten aber ihren Ort. Richtig löschen geht nur bei Einrichtungen ohne Einträge.</p>
+  </div>
+</section>
+
 <section class="panel" id="how">
   <div class="card">
     <h2>So rechnet das Tool</h2>
@@ -293,7 +357,7 @@ h3{font-size:14px;margin:14px 0 6px}
       <tr><td><span style="color:var(--bad)">●</span> schlecht</td><td>Deine Witterung zieht über den Wechsel an der Kamera – oder bei Seitenwind in Wald näher als 150 m</td></tr>
       <tr><td><span style="color:var(--muted)">●</span> windstill</td><td>Unter 4 km/h. Die Witterung steht oder zieht mit der Kaltluft bergab.</td></tr>
     </table>
-    <p class="note">Schussfeld: Jeder Sitz steht mit dem Rücken zum Wald. Das Tool nimmt die nächste Waldkante (OpenStreetMap) als Rücken, schaut ±90° davon weg und schneidet das Feld bei 150 m oder am Wald ab. Die Witterung zählt trotzdem für alle Wechsel bis 250 m – auch für die, die man vom Sitz aus nicht sieht, denn dort treten die Sauen aus.</p>
+    <p class="note">Schussfeld: Blickrichtung, Öffnungswinkel und Schussentfernung je Sitz stellst du unter „Revier“ ein (Vorschlag beim Setzen: Rücken zum Wald). Das Tool schneidet das Feld an der Schussentfernung oder am Wald (OpenStreetMap) ab. Die Witterung zählt trotzdem für alle Wechsel bis 250 m – auch für die, die man vom Sitz aus nicht sieht, denn dort treten die Sauen aus.</p>
     <p class="note">Die Fläche auf der Karte zeigt, wohin deine Witterung zieht, eingefärbt nach dieser Regel. Sie ist ein Richtwert aus dem Wind der freien Fläche – am Waldrand und in Senken dreht der Wind oft.</p>
     <p class="note">Wetterdaten: Open-Meteo. Karte: OpenStreetMap-Mitwirkende, Luftbild: Esri. Mondphase und Mondhöhe werden lokal berechnet.</p>
   </div>
@@ -305,6 +369,7 @@ h3{font-size:14px;margin:14px 0 6px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
+const VERSION = '29.12.2026 13:10';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 const MAIS = {normal:[1,''], milk:[1.15,'Mais in Milchreife'], harvest:[1.2,'Mais frisch geerntet'], none:[0.95,'kein Mais']};
@@ -317,6 +382,133 @@ const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const $ = id => document.getElementById(id);
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
+/* ---------- Revier: Sitze, Kameras, Wechsel, Grenze (gemeinsam für Tool und Google-Skript) ----------
+   Das Revier steht in der Google-Tabelle (Blatt „Revier“). Daraus werden hier die Rechendaten abgeleitet:
+   Schussfeld je Sitz (am Wald aus OpenStreetMap abgeschnitten), Waldabstand je Richtung, Richtung/Abstand zur Kamera. */
+const RV_TYPES = ['sitz', 'kamera', 'wechsel', 'kirrung', 'suhle', 'salzlecke'];
+const RV_RAD = Math.PI / 180;
+
+function rvDest(lat, lon, bearing, meters) {
+  const d = meters / 6371000, b = bearing * RV_RAD, p1 = lat * RV_RAD, l1 = lon * RV_RAD;
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
+  const l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+  return [p2 / RV_RAD, l2 / RV_RAD];
+}
+function rvBearingDist(a, b) {
+  const p1 = a.lat * RV_RAD, p2 = b.lat * RV_RAD, dl = (b.lon - a.lon) * RV_RAD;
+  const y = Math.sin(dl) * Math.cos(p2), x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  const h = Math.pow(Math.sin((p2 - p1) / 2), 2) + Math.cos(p1) * Math.cos(p2) * Math.pow(Math.sin(dl / 2), 2);
+  return {b: (Math.atan2(y, x) / RV_RAD + 360) % 360, d: 6371000 * 2 * Math.asin(Math.sqrt(h))};
+}
+
+// Waldflächen mit Umriss-Rechteck, damit die Punktprüfung schnell bleibt
+function rvPolys(list) {
+  return (list || []).map(p => {
+    let a = 90, b = -90, c = 180, d = -180;
+    p.forEach(q => { a = Math.min(a, q[0]); b = Math.max(b, q[0]); c = Math.min(c, q[1]); d = Math.max(d, q[1]); });
+    return {p, box: [a, b, c, d]};
+  });
+}
+function rvInPoly(lat, lon, poly) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const y1 = poly[i][0], x1 = poly[i][1], y2 = poly[j][0], x2 = poly[j][1];
+    if ((y1 > lat) !== (y2 > lat) && lon < (x2 - x1) * (lat - y1) / (y2 - y1) + x1) c = !c;
+  }
+  return c;
+}
+function rvInForest(P, lat, lon) {
+  return P.some(f => lat >= f.box[0] && lat <= f.box[1] && lon >= f.box[2] && lon <= f.box[3] && rvInPoly(lat, lon, f.p));
+}
+// Abstand bis zum Wald je 5°-Richtung (10–600 m, null = kein Wald)
+function rvForestProfile(P, lat, lon) {
+  const out = [];
+  for (let b = 0; b < 360; b += 5) {
+    let hit = null;
+    for (let m = 10; m <= 600; m += 10) { const q = rvDest(lat, lon, b, m); if (rvInForest(P, q[0], q[1])) { hit = m; break; } }
+    out.push(hit);
+  }
+  return out;
+}
+// Schussfeld: Strahlen alle 5° im Öffnungswinkel, bis zur Schussentfernung oder bis zum Wald (die ersten 20 m am Sitz zählen nicht)
+function rvRays(P, lat, lon, view, fov, range) {
+  const half = Math.max(5, Math.min(180, fov / 2)), rays = [];
+  const n = Math.max(2, Math.round(2 * half / 5));
+  for (let i = 0; i <= n; i++) {
+    const br = (view - half + 2 * half * i / n + 360) % 360;
+    let L = range;
+    for (let m = 20; m <= range; m += 5) { const q = rvDest(lat, lon, br, m); if (rvInForest(P, q[0], q[1])) { L = m; break; } }
+    rays.push([Math.round(br), L]);
+  }
+  return rays;
+}
+// Vorschlag für die Blickrichtung: Rücken zum Wald (im Wald: Blick zur nächsten Kante)
+function rvAutoView(P, lat, lon) {
+  const k = 111320 * Math.cos(lat * RV_RAD);
+  let best = null;
+  P.forEach(f => {
+    const pts = f.p.map(q => [(q[1] - lon) * k, (q[0] - lat) * 111320]);
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const x1 = pts[j][0], y1 = pts[j][1], dx = pts[i][0] - x1, dy = pts[i][1] - y1, L = dx * dx + dy * dy;
+      const t = L ? Math.max(0, Math.min(1, -(x1 * dx + y1 * dy) / L)) : 0;
+      const px = x1 + t * dx, py = y1 + t * dy, d = Math.hypot(px, py);
+      if (!best || d < best.d) best = {d, b: (Math.atan2(px, py) / RV_RAD + 360) % 360};
+    }
+  });
+  if (!best) return 0;
+  return Math.round(rvInForest(P, lat, lon) ? best.b : (best.b + 180) % 360);
+}
+// Fläche einer Grenze in Hektar
+function rvAreaHa(pts) {
+  if (!pts || pts.length < 3) return 0;
+  const lat0 = pts[0][0], k = 111320 * Math.cos(lat0 * RV_RAD);
+  let s = 0;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) s += (pts[j][1] * k) * (pts[i][0] * 111320) - (pts[i][1] * k) * (pts[j][0] * 111320);
+  return Math.abs(s) / 2 / 10000;
+}
+const rvPlaceName = it => it.typ === 'sitz' ? 'Hochsitz ' + it.name : it.name;
+
+// Rechendaten aus dem Revier: Bereiche (je eine Prognose-Kamera), Wechsel, Sitze, Sicht-Korrekturen, Orte für Einträge
+function rvDerive(revier, forestPolys, withRays) {
+  const P = rvPolys(forestPolys), items = revier.items || [], on = items.filter(it => it.aktiv !== false);
+  const cams = {}, camId = {};
+  (revier.bereiche || []).forEach(b => {
+    const list = on.filter(it => it.typ === 'kamera' && it.bereich === b.id);
+    const c = list.find(it => it.haupt) || list[0];
+    if (c) { cams[b.id] = {lat: c.lat, lon: c.lon, name: b.name}; camId[b.id] = c.id; }
+  });
+  const byId = {};
+  items.forEach(it => byId[it.id] = it);
+  const wechsel = on.filter(it => it.typ === 'wechsel' && cams[it.bereich]).map(it => ({cam: it.bereich, name: it.name, lat: it.lat, lon: it.lon, id: it.id}));
+  const fieldFix = {};
+  const seats = on.filter(it => it.typ === 'sitz' && cams[it.bereich]).map(it => {
+    const cb = rvBearingDist(it, cams[it.bereich]);
+    const s = {id: it.id, cam: it.bereich, name: it.name, art: it.art || 'Hochsitz', lat: it.lat, lon: it.lon,
+               view: Number(it.blick) || 0, fov: Number(it.winkel) || 180, range: Number(it.weite) || 150,
+               camB: Math.round(cb.b), camD: Math.round(cb.d), forest: rvForestProfile(P, it.lat, it.lon)};
+    if (withRays) s.rays = rvRays(P, it.lat, it.lon, s.view, s.fov, s.range);
+    const fix = {};
+    Object.keys(it.sicht || {}).forEach(id => {
+      const t = byId[id];
+      if (!t) return;
+      if (t.typ === 'wechsel') fix[t.name] = !!it.sicht[id];
+      else if (id === camId[it.bereich]) fix['Kamera ' + cams[it.bereich].name] = !!it.sicht[id];
+    });
+    if (Object.keys(fix).length) fieldFix[it.name] = fix;
+    return s;
+  });
+  // Orte für „Eintragen“: aktive Kameras und Hochsitze; alte und stillgelegte Namen zählen weiter für den Bereich
+  const places = on.filter(it => (it.typ === 'kamera' || it.typ === 'sitz') && it.bereich)
+    .sort((a, b) => (a.typ === b.typ ? 0 : a.typ === 'kamera' ? -1 : 1))
+    .map(it => ({name: rvPlaceName(it), area: it.bereich}));
+  const area = {};
+  items.filter(it => it.typ === 'kamera' || it.typ === 'sitz').forEach(it => {
+    (it.alt || []).forEach(n => area[it.typ === 'sitz' ? 'Hochsitz ' + n : n] = it.bereich);
+  });
+  items.forEach(it => { if (it.typ === 'kamera' || it.typ === 'sitz') area[rvPlaceName(it)] = it.bereich; });
+  return {cams, wechsel, seats, fieldFix, places, area};
+}
+
 const store = {
   get(k, def){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; }catch(e){ return def; } },
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
@@ -328,6 +520,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === b.dataset.tab));
   store.set('tab', b.dataset.tab);
   if (b.dataset.tab === 'prog' && MAP) setTimeout(() => MAP.invalidateSize(), 50);
+  if (b.dataset.tab === 'revier') rvOpen();
 });
 
 /* ---------- Sichtungen ---------- */
@@ -335,8 +528,9 @@ function allSightings(){
   return SHEET.filter(s => (s.typ || 'Sichtung') === 'Sichtung').map(s => ({t:s.datum+'T'+s.uhrzeit, n:s.stueck, loc:placeArea(s.ort), x:s.erlegt ? 1 : 0}));
 }
 function placeArea(ort){
+  if (RV_AREA[ort]) return RV_AREA[ort];
   const p = PLACES.find(x => x.name === ort);
-  return p ? p.area : (/entraching|beurer|schlehe|schilcher/i.test(ort) ? 'B' : 'A');
+  return p ? p.area : 'A';
 }
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 function nightOf(t){ const d = new Date(t); d.setHours(d.getHours()-12); return iso(d); }
@@ -436,8 +630,8 @@ function seatTargets(seat){
 function inField(seat, x){
   const fix = (FIELD_FIX[seat.name] || {})[x.name];
   if (fix !== undefined) return fix;
-  // im Schussfeld: höchstens 150 m, höchstens 90° neben der Blickachse, kein Wald davor (Schussfeld-Strahlen aus OSM)
-  if (x.d > SHOT || angDiff(x.b, seat.view) > 92) return false;
+  // im Schussfeld: höchstens Schussentfernung, innerhalb des Öffnungswinkels, kein Wald davor (Schussfeld-Strahlen aus OSM)
+  if (x.d > (seat.range || SHOT) || angDiff(x.b, seat.view) > (seat.fov || 180)/2 + 2) return false;
   const ray = seat.rays.reduce((a, r) => angDiff(r[0], x.b) < angDiff(a[0], x.b) ? r : a);
   return x.d <= ray[1] + 20;
 }
@@ -480,6 +674,7 @@ function seatAnsitz(seat, f){
 }
 function ansitz(cam, f){
   const seats = DATA.seats.filter(s => s.cam === cam).map(s => seatAnsitz(s, f));
+  if (!seats.length) return {k:'mid', none:true, seat:{name:'–'}, hours:[], seats:[]};
   const best = seats.reduce((a, s) => !a || s.score > a.score ? s : a, null);
   return {...best, seats};
 }
@@ -675,6 +870,7 @@ function moonHint(c, seat){
 }
 function ansitzHtml(c){
   const a = c.a, v = VERD[a.k], col = v.color();
+  if (a.none) return '<div class="ansitz card warn note">In diesem Bereich ist kein Hochsitz aktiv. Unter „Revier“ einen Sitz setzen, dann gibt es hier den Ansitz-Wind.</div>';
   const rows = a.seats.slice().sort((x, y) => y.score - x.score).map(s => {
     const sv = VERD[s.k];
     const hrs = s.hours.slice(0, 13).map((h, i) => '<span title="'+pad((18+i)%24)+' Uhr: '+(h?VERD[h.k].lab:'?')+'" style="background:'+(h?VERD[h.k].color():'var(--bar-bg)')+'">'+pad((18+i)%24)+'</span>').join('');
@@ -750,6 +946,13 @@ function renderMap(c){
     L.marker([cm.lat, cm.lon], {icon: L.divIcon({className:'', html, iconSize:[0,0]}), zIndexOffset: k === sel ? 1000 : 0})
       .on('click', () => { $('cam').value = k; store.set('cam', k); render(); focusCam(); }).addTo(LAYER);
   }
+  // Reviergrenze und weitere Punkte aus „Revier“
+  const rv = DATA.revier;
+  if (rv && rv.grenze && rv.grenze.length >= 3) L.polygon(rv.grenze, {color:'#ff9f1c', weight:2, opacity:.9, fill:false, dashArray:'8 5', interactive:false}).addTo(LAYER);
+  if (rv) (rv.items || []).filter(it => it.aktiv !== false && RV_POI[it.typ]).forEach(it => {
+    const html = '<div class="gpin">'+rvIcon(it.typ, 18)+'<span>'+esc(it.name)+'</span></div>';
+    L.marker([it.lat, it.lon], {icon: L.divIcon({className:'', html, iconSize:[0,0]}), interactive:false}).addTo(LAYER);
+  });
   // Mondbahn: Richtung des Mondes je Stunde, als Bogen um die Kamera
   const cmS = CAMS[sel], track = moonTrack(c.f.date, cmS.lat, cmS.lon).filter(p => p.alt > 0);
   const mcol = css('--moon');
@@ -875,6 +1078,378 @@ function renderStats(){
     '</tbody></table></div><p class="note">Zeigt, ob die Wind-Regel zu den echten Abschüssen passt. Steht bei einem Abschuss kein Sitz auf Grün, stimmt die Regel dort noch nicht – dann bitte Bescheid geben.</p>';
 }
 
+/* ---------- Revier verwalten ---------- */
+const RV_INFO = {
+  sitz:{lab:'Hochsitz', neu:'Hochsitz'}, kamera:{lab:'Wildkamera', neu:'Kamera'}, wechsel:{lab:'Wechsel', neu:'Wechsel'},
+  kirrung:{lab:'Kirrung', neu:'Kirrung'}, suhle:{lab:'Suhle', neu:'Suhle'}, salzlecke:{lab:'Salzlecke', neu:'Salzlecke'}
+};
+const RV_POI = {kirrung:['#c9853b','K'], suhle:['#8a6a4a','S'], salzlecke:['#e9e4d4','L']};
+const RV_ARTEN = ['Hochsitz', 'Kanzel', 'Leiter', 'Bock'];
+let RV = null, RV_SAVED = '', RVMAP = null, RVL = null, RV_SEL = null, RV_MODE = 'select', RV_P = null, RV_AREA = {}, RV_REF = {};
+const rvClone = o => JSON.parse(JSON.stringify(o));
+const rvCan = () => USER.rolle === 'admin' && !!DATA.revier;
+const rvDirty = () => !!RV && JSON.stringify(RV) !== RV_SAVED;
+const rvDir = b => WD[Math.floor(((b + 22.5) % 360) / 45)];
+
+function rvIcon(typ, size, off){
+  const s = size || 26;
+  if (typ === 'sitz') return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24"><path d="M4 22 L8 9 H16 L20 22" fill="none" stroke="#fff" stroke-width="2.2"/><rect x="5.5" y="2.5" width="13" height="7.5" rx="1" fill="'+(off ? '#8a8f88' : '#f2c14e')+'" stroke="#fff" stroke-width="1.6"/></svg>';
+  if (typ === 'kamera') return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24"><rect x="2.5" y="6" width="15" height="12" rx="2.5" fill="'+(off ? '#8a8f88' : '#3f8fd8')+'" stroke="#fff" stroke-width="1.6"/><path d="M17.5 10 L22 7.5 V16.5 L17.5 14 Z" fill="'+(off ? '#8a8f88' : '#3f8fd8')+'" stroke="#fff" stroke-width="1.4"/><circle cx="10" cy="12" r="3" fill="#fff"/></svg>';
+  if (typ === 'wechsel') return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="'+(off ? '#8a8f88' : '#e8873a')+'" stroke="#fff" stroke-width="2.5"/></svg>';
+  const p = RV_POI[typ] || ['#999','?'];
+  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="'+(off ? '#8a8f88' : p[0])+'" stroke="#fff" stroke-width="2"/><text x="12" y="16.5" text-anchor="middle" font-size="12" font-weight="700" font-family="sans-serif" fill="'+(typ === 'salzlecke' && !off ? '#333' : '#fff')+'">'+p[1]+'</text></svg>';
+}
+
+// Rechendaten (Kameras, Wechsel, Sitze, Orte) aus dem gespeicherten Revier – danach rechnen Prognose und Wind-Regel damit
+function applyRevier(){
+  if (!DATA.revier) return;
+  const d = rvDerive(DATA.revier, DATA.forestPolys, true);
+  CAMS = d.cams; WECHSEL = d.wechsel; DATA.seats = d.seats; FIELD_FIX = d.fieldFix; PLACES = d.places; RV_AREA = d.area;
+  const sel = $('cam'), keep = sel.value;
+  sel.innerHTML = Object.keys(CAMS).map(k => '<option value="'+k+'">'+esc(CAMS[k].name)+'</option>').join('');
+  sel.value = CAMS[keep] ? keep : Object.keys(CAMS)[0] || '';
+  if (RVMAP && !rvDirty()){ RV = rvClone(DATA.revier); RV_SAVED = JSON.stringify(RV); rvRender(); }
+}
+
+function rvOpen(){
+  if (!DATA) return;
+  if (!DATA.revier){
+    $('rvTools').innerHTML = ''; $('rvSaveRow').hidden = true;
+    $('rvHint').textContent = 'Die Revierdaten fehlen noch in der Google-Tabelle. Bitte zuerst die neue Code.gs einfügen und „datenAktualisieren“ ausführen.';
+    return;
+  }
+  if (!RV){ RV = rvClone(DATA.revier); RV_SAVED = JSON.stringify(RV); }
+  if (!RV_P) RV_P = rvPolys(DATA.forestPolys);
+  const first = !RVMAP;
+  if (!RVMAP) rvInitMap();
+  setTimeout(() => { if (!RVMAP) return; RVMAP.invalidateSize(); if (first) rvFocus(); }, 60);
+  rvRender();
+}
+
+function rvInitMap(){
+  if (typeof L === 'undefined'){ $('rvmap').innerHTML = '<div class="mapfail">Karte konnte nicht geladen werden (keine Internetverbindung?).</div>'; return; }
+  RVMAP = L.map('rvmap', {zoomControl:true});
+  const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap-Mitwirkende'});
+  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Luftbild © Esri'});
+  (store.get('layer','sat') === 'osm' ? osm : sat).addTo(RVMAP);
+  L.control.layers({'Luftbild':sat, 'Karte':osm}, null, {position:'topleft'}).addTo(RVMAP);
+  L.polygon(DATA.forestPolys, {color:'#c8f5b4', weight:1.5, dashArray:'5 4', fillColor:'#1f4d22', fillOpacity:.08, interactive:false}).addTo(RVMAP);
+  RVL = L.layerGroup().addTo(RVMAP);
+  rvFocus();
+  RVMAP.on('click', rvMapClick);
+  RVMAP.on('zoomend', () => rvDraw());
+  if (window.ResizeObserver) new ResizeObserver(() => RVMAP.invalidateSize()).observe($('rvmap'));
+}
+
+// Karte auf den gewählten Bereich (Kamera oben rechts) zoomen
+function rvFocus(){
+  const b = $('cam').value, own = RV.items.filter(it => it.bereich === b && it.aktiv !== false);
+  const pts = (own.length ? own : RV.items).map(it => [it.lat, it.lon]);
+  if (!own.length) pts.push(...RV.grenze);
+  if (pts.length) RVMAP.fitBounds(pts, {padding:[40, 40], maxZoom:17}); else RVMAP.setView([51, 10], 6);
+}
+function rvRender(){ rvToolbar(); rvDraw(); rvPanel(); rvList(); rvStatus(); }
+
+function rvToolbar(){
+  const can = rvCan();
+  $('rvSave').hidden = $('rvDiscard').hidden = !can;
+  if (!can){
+    $('rvTools').innerHTML = '';
+    $('rvHint').textContent = 'Hier siehst du Grenze, Hochsitze, Kameras und Wechsel. Bearbeiten kann nur ein Admin.';
+    return;
+  }
+  const modes = [['select','Auswählen'], ['grenze','Grenze zeichnen'], ['sitz','+ Hochsitz'], ['kamera','+ Kamera'], ['wechsel','+ Wechsel'],
+                 ['kirrung','+ Kirrung'], ['suhle','+ Suhle'], ['salzlecke','+ Salzlecke']];
+  $('rvTools').innerHTML = modes.map(([m, lab]) => '<button data-m="'+m+'" class="'+(RV_MODE === m ? 'on' : '')+'">'+
+    (RV_INFO[m] ? rvIcon(m, 18) : '')+lab+'</button>').join('');
+  $('rvTools').querySelectorAll('button').forEach(b => b.onclick = () => {
+    RV_MODE = b.dataset.m;
+    if (RV_MODE === 'grenze') RV_SEL = RV.grenze.length ? {v: RV.grenze.length - 1} : null;
+    else if (RV_SEL && RV_SEL.v !== undefined) RV_SEL = null;
+    rvRender();
+  });
+  const hint = {
+    select: 'Tippe auf einen Punkt, um ihn zu bearbeiten. Punkte kannst du mit dem Finger verschieben. Beim ausgewählten Sitz oder bei der Kamera drehst du am weißen Kreis die Blickrichtung.',
+    grenze: 'Tippe auf die Karte, um einen Grenzpunkt zu setzen – er kommt nach dem markierten Punkt. „+“ auf einer Linie fügt dort einen Punkt ein. Punkte lassen sich verschieben; antippen und dann rechts löschen.'
+  };
+  $('rvHint').textContent = hint[RV_MODE] || 'Tippe auf die Karte, wo '+(RV_MODE === 'kamera' ? 'die Kamera' : RV_MODE === 'sitz' ? 'der Hochsitz' : 'die '+RV_INFO[RV_MODE].lab)+' hin soll.';
+  if (RV_MODE === 'wechsel') $('rvHint').textContent = 'Tippe auf die Karte, wo der Wechsel ist (wo die Sauen austreten).';
+}
+
+function rvStatus(){
+  const dirty = rvDirty();
+  $('rvSave').disabled = !dirty; $('rvDiscard').disabled = !dirty;
+  $('rvDirty').textContent = dirty ? '● Nicht gespeichert' : '';
+  const ha = rvAreaHa(RV.grenze);
+  $('rvArea').textContent = RV.grenze.length >= 3 ? 'Revierfläche: '+ha.toLocaleString('de-DE', {maximumFractionDigits:1})+' ha' : 'Noch keine Reviergrenze';
+}
+
+const rvMpp = () => 156543.03 * Math.cos(RVMAP.getCenter().lat * RAD) / Math.pow(2, RVMAP.getZoom());
+function rvFan(it){
+  // Sitz: Schussfeld am Wald abgeschnitten; Kamera: Blickkegel
+  const w = Number(it.winkel) || (it.typ === 'sitz' ? 180 : 55), r = Number(it.weite) || (it.typ === 'sitz' ? 150 : 30);
+  const rays = it.typ === 'sitz' ? rvRays(RV_P, it.lat, it.lon, Number(it.blick) || 0, w, r)
+    : Array.from({length:13}, (_, i) => [(Number(it.blick) || 0) - w/2 + w*i/12, r]);
+  const ends = rays.map(q => rvDest(it.lat, it.lon, q[0], q[1]));
+  return w >= 360 ? ends : [[it.lat, it.lon]].concat(ends);
+}
+function rvItem(id){ return RV.items.find(it => it.id === id); }
+
+function rvDraw(){
+  if (!RVL) return;
+  RVL.clearLayers(); RV_REF = {};
+  const can = rvCan(), g = RV.grenze, gm = RV_MODE === 'grenze' && can;
+  // Grenze
+  const gl = g.length >= 3 ? L.polygon(g, {color:'#ff9f1c', weight:3, fillColor:'#ff9f1c', fillOpacity:.06, interactive:false}).addTo(RVL)
+    : g.length === 2 ? L.polyline(g, {color:'#ff9f1c', weight:3, interactive:false}).addTo(RVL) : null;
+  if (gm){
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    g.forEach((p, i) => {
+      if (g.length < 2 || (g.length === 2 && i === 1)) return;
+      const q = g[(i + 1) % g.length];
+      L.marker(mid(p, q), {icon: L.divIcon({className:'', html:'<div class="rvmid"><i>+</i></div>', iconSize:[30,30], iconAnchor:[15,15]}), zIndexOffset:500})
+        .on('click', () => { g.splice(i + 1, 0, mid(p, q)); RV_SEL = {v: i + 1}; rvChanged(); }).addTo(RVL);
+    });
+    g.forEach((p, i) => {
+      const sel = RV_SEL && RV_SEL.v === i;
+      const m = L.marker(p, {draggable:true, zIndexOffset: sel ? 1200 : 1000,
+        icon: L.divIcon({className:'', html:'<div class="rvvert'+(sel ? ' sel' : '')+'"><i></i></div>', iconSize:[34,34], iconAnchor:[17,17]})});
+      m.on('click', () => { RV_SEL = {v: i}; rvDraw(); rvPanel(); });
+      m.on('drag', e => { const ll = e.target.getLatLng(); g[i] = [ll.lat, ll.lng]; if (gl) gl.setLatLngs(g); });
+      m.on('dragend', () => { g[i] = [Math.round(g[i][0] * 1e6) / 1e6, Math.round(g[i][1] * 1e6) / 1e6]; });
+      m.on('dragend', () => { RV_SEL = {v: i}; rvChanged(); });
+      m.addTo(RVL);
+    });
+  }
+  // Einrichtungen
+  RV.items.forEach(it => {
+    const off = it.aktiv === false, sel = RV_SEL && RV_SEL.id === it.id, ref = RV_REF[it.id] = {};
+    if ((it.typ === 'sitz' || it.typ === 'kamera') && !off){
+      const col = it.typ === 'sitz' ? '#ffffff' : '#7cc0ff';
+      ref.fan = L.polygon(rvFan(it), {color:col, weight: sel ? 2 : 1.2, opacity: sel ? .95 : .6, dashArray: sel ? null : '3 4',
+        fillColor:col, fillOpacity: sel ? .16 : .06, interactive:false}).addTo(RVL);
+    }
+    // Kamera direkt am Sitz: Symbol schräg daneben, damit beide antippbar bleiben
+    const atSeat = it.typ === 'kamera' && RV.items.some(x => x.typ === 'sitz' && rvBearingDist(x, it).d < 4);
+    const html = '<div class="rvpin'+(off ? ' off' : '')+(sel ? ' sel' : '')+'">'+rvIcon(it.typ, it.typ === 'wechsel' ? 22 : 28, off)+'<span>'+esc(it.name)+(off ? ' (still)' : '')+'</span></div>';
+    const m = L.marker([it.lat, it.lon], {draggable: can && !gm, zIndexOffset: sel ? 900 : it.typ === 'wechsel' ? 300 : 400,
+      icon: L.divIcon({className:'', html, iconSize:[40,40], iconAnchor: atSeat ? [-6, 44] : [20,20]})});
+    m.on('click', () => { if (gm) return; RV_SEL = {id: it.id}; RV_MODE = 'select'; rvRender(); });
+    m.on('dragstart', () => { RV_SEL = {id: it.id}; });
+    m.on('drag', e => { const ll = e.target.getLatLng(); it.lat = ll.lat; it.lon = ll.lng; rvLive(it); });
+    m.on('dragend', () => { it.lat = Math.round(it.lat * 1e6) / 1e6; it.lon = Math.round(it.lon * 1e6) / 1e6; rvChanged(); });
+    m.addTo(RVL); ref.m = m;
+    // Dreh-Griff für die Blickrichtung
+    if (sel && can && !off && (it.typ === 'sitz' || it.typ === 'kamera')){
+      const hp = () => rvDest(it.lat, it.lon, Number(it.blick) || 0, 75 * rvMpp());
+      ref.line = L.polyline([[it.lat, it.lon], hp()], {color:'#fff', weight:2, dashArray:'2 5', interactive:false}).addTo(RVL);
+      ref.rot = L.marker(hp(), {draggable:true, zIndexOffset:1500, icon: L.divIcon({className:'', html:'<div class="rvrot" title="Blickrichtung drehen"><i>↻</i></div>', iconSize:[44,44], iconAnchor:[22,22]})});
+      ref.rot.on('drag', e => { const ll = e.target.getLatLng(); it.blick = Math.round(rvBearingDist(it, {lat:ll.lat, lon:ll.lng}).b) % 360; rvLive(it, true); });
+      ref.rot.on('dragend', () => rvChanged());
+      ref.rot.addTo(RVL);
+    }
+  });
+}
+// während Verschieben/Drehen nur das Nötigste neu zeichnen
+let RV_RAF = 0;
+function rvLive(it, rotating){
+  cancelAnimationFrame(RV_RAF);
+  RV_RAF = requestAnimationFrame(() => {
+    const ref = RV_REF[it.id] || {};
+    if (ref.fan) ref.fan.setLatLngs(rvFan(it));
+    if (ref.line && !rotating) ref.line.setLatLngs([[it.lat, it.lon], rvDest(it.lat, it.lon, Number(it.blick) || 0, 75 * rvMpp())]);
+    if (ref.line && rotating) ref.line.setLatLngs([[it.lat, it.lon], ref.rot.getLatLng()]);
+    if (ref.rot && !rotating) ref.rot.setLatLng(rvDest(it.lat, it.lon, Number(it.blick) || 0, 75 * rvMpp()));
+    if (rotating && $('rvBlick')){ $('rvBlick').value = it.blick; $('rvBlickTxt').textContent = it.blick+'° · '+rvDir(it.blick); }
+  });
+}
+function rvChanged(){ rvDraw(); rvPanel(); rvList(); rvStatus(); }
+
+function rvNearestArea(lat, lon){
+  let best = null;
+  RV.items.filter(it => it.typ === 'kamera' && it.aktiv !== false && it.bereich).forEach(it => {
+    const d = rvBearingDist({lat, lon}, it).d;
+    if (!best || d < best.d) best = {d, b: it.bereich};
+  });
+  return best ? best.b : ((RV.bereiche[0] || {}).id || '');
+}
+function rvMapClick(e){
+  if (!rvCan()) return;
+  const lat = Math.round(e.latlng.lat * 1e6) / 1e6, lon = Math.round(e.latlng.lng * 1e6) / 1e6;
+  if (RV_MODE === 'grenze'){
+    const at = RV_SEL && RV_SEL.v !== undefined ? RV_SEL.v + 1 : RV.grenze.length;
+    RV.grenze.splice(at, 0, [lat, lon]); RV_SEL = {v: at}; rvChanged(); return;
+  }
+  if (!RV_INFO[RV_MODE]){ if (RV_SEL){ RV_SEL = null; rvChanged(); } return; }
+  const typ = RV_MODE, base = RV_INFO[typ].neu;
+  let n = 1; while (RV.items.some(it => it.typ === typ && it.name === base+' '+n)) n++;
+  const it = {id: 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2, 5), typ, name: base+' '+n, bereich: rvNearestArea(lat, lon), lat, lon, aktiv:true};
+  if (typ === 'sitz') Object.assign(it, {art:'Hochsitz', blick: rvAutoView(RV_P, lat, lon), winkel:180, weite:SHOT});
+  if (typ === 'kamera') Object.assign(it, {blick: rvAutoView(RV_P, lat, lon), winkel:55, weite:30});
+  RV.items.push(it); RV_SEL = {id: it.id}; RV_MODE = 'select';
+  rvRender();
+  const nm = $('rvName'); if (nm){ nm.focus(); nm.select(); }
+}
+
+// Einträge in „Sichtungen“, die auf diese Einrichtung zeigen (auch unter früheren Namen)
+function rvUses(it){
+  if (it.typ !== 'sitz' && it.typ !== 'kamera') return 0;
+  const saved = (DATA.revier.items || []).find(x => x.id === it.id) || it;
+  const names = [saved, it].map(rvPlaceName).concat((it.alt || []).map(n => it.typ === 'sitz' ? 'Hochsitz '+n : n));
+  return SHEET.filter(s => names.includes(s.ort)).length;
+}
+// sieht der Sitz diesen Punkt? (wie die Prognose: Schussentfernung, Öffnungswinkel, kein Wald davor)
+function rvSees(it, t){
+  const x = rvBearingDist(it, t), w = Number(it.winkel) || 180, r = Number(it.weite) || SHOT;
+  if (x.d > r || angDiff(x.b, Number(it.blick) || 0) > w/2 + 2) return false;
+  const rays = rvRays(RV_P, it.lat, it.lon, Number(it.blick) || 0, w, r);
+  const ray = rays.reduce((a, q) => angDiff(q[0], x.b) < angDiff(a[0], x.b) ? q : a);
+  return x.d <= ray[1] + 20;
+}
+
+function rvPanel(){
+  const can = rvCan(), dis = can ? '' : ' disabled', el = $('rvSide');
+  if (RV_SEL && RV_SEL.v !== undefined && RV_MODE === 'grenze'){
+    el.innerHTML = '<h3 style="margin-top:0">Reviergrenze</h3><p class="note">'+RV.grenze.length+' Punkte'+(RV.grenze.length >= 3 ? ' · '+rvAreaHa(RV.grenze).toLocaleString('de-DE', {maximumFractionDigits:1})+' ha' : '')+'. Markiert: Punkt '+(RV_SEL.v + 1)+'.</p>'+
+      '<div class="acts"><button class="btn ghost" id="rvVDel">Markierten Punkt löschen</button><button class="btn ghost" id="rvGDel">Ganze Grenze löschen</button></div>';
+    $('rvVDel').onclick = () => { RV.grenze.splice(RV_SEL.v, 1); RV_SEL = RV.grenze.length ? {v: Math.max(0, RV_SEL.v - 1)} : null; rvChanged(); };
+    $('rvGDel').onclick = () => { if (!confirm('Die ganze Reviergrenze löschen?')) return; RV.grenze = []; RV_SEL = null; rvChanged(); };
+    return;
+  }
+  const it = RV_SEL && RV_SEL.id ? rvItem(RV_SEL.id) : null;
+  if (!it){
+    const cnt = t => RV.items.filter(x => x.typ === t && x.aktiv !== false).length;
+    el.innerHTML = '<h3 style="margin-top:0">Übersicht</h3><p class="note">'+cnt('sitz')+' Hochsitze · '+cnt('kamera')+' Kameras · '+cnt('wechsel')+' Wechsel'+
+      (cnt('kirrung') + cnt('suhle') + cnt('salzlecke') ? ' · '+cnt('kirrung')+' Kirrung · '+cnt('suhle')+' Suhle · '+cnt('salzlecke')+' Salzlecke' : '')+'</p>'+
+      '<p class="note">'+(RV_MODE === 'grenze' ? 'Tippe auf die Karte, um den ersten Grenzpunkt zu setzen.' : can ? 'Tippe auf einen Punkt auf der Karte oder in der Liste, um ihn zu bearbeiten.' : 'Tippe auf einen Punkt, um Details zu sehen.')+'</p>'+
+      '<p class="note">Weißer Fächer = Schussfeld des Sitzes (am Wald abgeschnitten) · blauer Fächer = Blickfeld der Kamera · orange Linie = Reviergrenze · grün gestrichelt = Wald laut OpenStreetMap.</p>';
+    return;
+  }
+  const typ = it.typ, sitz = typ === 'sitz', kam = typ === 'kamera', uses = rvUses(it);
+  const opt = (v, lab, cur) => '<option value="'+esc(v)+'"'+(v === cur ? ' selected' : '')+'>'+esc(lab)+'</option>';
+  let h = '<h3 style="margin-top:0">'+rvIcon(typ, 20, it.aktiv === false)+' '+esc(RV_INFO[typ].lab)+(it.aktiv === false ? ' · stillgelegt' : '')+'</h3>';
+  h += '<div class="f"><label for="rvName">Name</label><input id="rvName" maxlength="40" value="'+esc(it.name)+'"'+dis+'></div>';
+  h += '<div class="two">';
+  if (sitz) h += '<div class="f"><label for="rvArt">Art</label><select id="rvArt"'+dis+'>'+RV_ARTEN.map(a => opt(a, a, it.art || 'Hochsitz')).join('')+'</select></div>';
+  h += '<div class="f"><label for="rvBer">Bereich</label><select id="rvBer"'+dis+'>'+RV.bereiche.map(b => opt(b.id, b.name, it.bereich)).join('')+'</select></div></div>';
+  if (sitz || kam){
+    h += '<div class="f"><label for="rvBlick">Blickrichtung: <b id="rvBlickTxt">'+(it.blick || 0)+'° · '+rvDir(it.blick || 0)+'</b></label><input type="range" id="rvBlick" min="0" max="359" step="1" value="'+(it.blick || 0)+'"'+dis+'></div>';
+    h += '<div class="two"><div class="f"><label for="rvWin">Öffnungswinkel (°)</label><input type="number" id="rvWin" min="10" max="360" step="5" value="'+(it.winkel || (sitz ? 180 : 55))+'"'+dis+'></div>'+
+      '<div class="f"><label for="rvWeite">'+(sitz ? 'Schussentfernung (m)' : 'Reichweite (m)')+'</label><input type="number" id="rvWeite" min="5" max="600" step="5" value="'+(it.weite || (sitz ? SHOT : 30))+'"'+dis+'></div></div>';
+    if (can) h += '<button class="btn ghost" id="rvAuto" style="margin-bottom:10px">Blick: Rücken zum Wald</button>';
+  }
+  if (kam) h += '<label class="chk f"><input type="checkbox" id="rvHaupt"'+(it.haupt ? ' checked' : '')+dis+'> Prognose-Kamera für diesen Bereich (Wetter, Kartenpunkt, Wind-Regel)</label>';
+  if (sitz && it.aktiv !== false){
+    // Sicht vor Ort: Wechsel und Prognose-Kamera im Bereich bis 250 m
+    const cam = RV.items.find(x => x.typ === 'kamera' && x.aktiv !== false && x.bereich === it.bereich && x.haupt) || RV.items.find(x => x.typ === 'kamera' && x.aktiv !== false && x.bereich === it.bereich);
+    const tg = RV.items.filter(x => x.aktiv !== false && x.bereich === it.bereich && (x.typ === 'wechsel' || x === cam))
+      .map(x => ({x, d: rvBearingDist(it, x).d})).filter(o => o.d <= SCENT).sort((a, b) => a.d - b.d);
+    if (tg.length){
+      h += '<label style="margin-top:4px">Sicht vom Sitz (Wechsel/Kamera bis '+SCENT+' m)</label><table style="margin-bottom:6px">'+tg.map(o => {
+        const fix = (it.sicht || {})[o.x.id], auto = rvSees(it, o.x);
+        return '<tr><td>'+esc(o.x.name)+' <span class="note">'+Math.round(o.d)+' m</span></td><td style="width:150px"><select data-sicht="'+esc(o.x.id)+'"'+dis+' style="padding:4px 6px">'+
+          opt('', 'automatisch ('+(auto ? 'ja' : 'nein')+')', fix === undefined ? '' : 'x')+opt('1', 'sehe ich', fix === true ? '1' : 'x')+opt('0', 'sehe ich nicht', fix === false ? '0' : 'x')+'</select></td></tr>';
+      }).join('')+'</table><p class="note" style="margin-top:0">„Automatisch“ rechnet mit Schussfeld und Wald. Wenn du es vor Ort besser weißt, stell es hier ein.</p>';
+    }
+  }
+  if (it.alt && it.alt.length) h += '<p class="note">Früher: '+esc(it.alt.join(', '))+'</p>';
+  if (sitz || kam) h += '<p class="note">'+(uses ? uses+' Einträge in den Sichtungen' : 'Noch keine Einträge in den Sichtungen')+'.</p>';
+  if (can){
+    h += '<div class="acts"><button class="btn ghost" id="rvAktiv">'+(it.aktiv === false ? 'Wieder aktivieren' : 'Stilllegen')+'</button>'+
+      '<button class="btn ghost" id="rvDel"'+(uses ? ' disabled title="Hat Einträge – bitte stilllegen"' : '')+' style="color:var(--bad)">Löschen</button>'+
+      '<button class="btn ghost" id="rvDone">Fertig</button></div>';
+    if (uses) h += '<p class="note">Löschen geht nicht, weil Einträge auf diesen Ort zeigen. Stilllegen blendet ihn aus und lässt die Einträge heil.</p>';
+  }
+  el.innerHTML = h;
+  if (!can) return;
+  $('rvName').onchange = () => {
+    const v = $('rvName').value.trim().replace(/;/g, ',');
+    if (!v || RV.items.some(x => x !== it && x.typ === it.typ && x.name.toLowerCase() === v.toLowerCase())){
+      $('rvMsg').textContent = v ? 'Den Namen „'+v+'“ gibt es schon.' : 'Bitte einen Namen eingeben.'; $('rvName').value = it.name; return;
+    }
+    $('rvMsg').textContent = ''; it.name = v; rvChanged();
+  };
+  if ($('rvArt')) $('rvArt').onchange = () => { it.art = $('rvArt').value; rvChanged(); };
+  $('rvBer').onchange = () => { it.bereich = $('rvBer').value; rvChanged(); };
+  if ($('rvBlick')){
+    $('rvBlick').oninput = () => { it.blick = +$('rvBlick').value; rvLive(it); $('rvBlickTxt').textContent = it.blick+'° · '+rvDir(it.blick); };
+    $('rvBlick').onchange = () => rvChanged();
+    const num = (id, key, lo, hi) => $(id).onchange = () => { const v = Math.max(lo, Math.min(hi, Math.round(+$(id).value) || lo)); it[key] = v; rvChanged(); };
+    num('rvWin', 'winkel', 10, 360); num('rvWeite', 'weite', 5, 600);
+    $('rvAuto').onclick = () => { it.blick = rvAutoView(RV_P, it.lat, it.lon); rvChanged(); };
+  }
+  if ($('rvHaupt')) $('rvHaupt').onchange = () => {
+    RV.items.forEach(x => { if (x.typ === 'kamera' && x.bereich === it.bereich) delete x.haupt; });
+    if ($('rvHaupt').checked) it.haupt = true;
+    rvChanged();
+  };
+  el.querySelectorAll('[data-sicht]').forEach(s => s.onchange = () => {
+    it.sicht = it.sicht || {};
+    if (s.value === '') delete it.sicht[s.dataset.sicht]; else it.sicht[s.dataset.sicht] = s.value === '1';
+    if (!Object.keys(it.sicht).length) delete it.sicht;
+    rvChanged();
+  });
+  $('rvAktiv').onclick = () => { if (it.aktiv === false) it.aktiv = true; else it.aktiv = false; rvChanged(); };
+  $('rvDel').onclick = () => {
+    if (!confirm(RV_INFO[it.typ].lab+' „'+it.name+'“ löschen? (Wird erst mit „Speichern“ endgültig.)')) return;
+    RV.items = RV.items.filter(x => x !== it);
+    RV.items.forEach(x => { if (x.sicht) delete x.sicht[it.id]; });
+    RV_SEL = null; rvChanged();
+  };
+  $('rvDone').onclick = () => { RV_SEL = null; rvChanged(); };
+}
+
+function rvList(){
+  const order = ['sitz', 'kamera', 'wechsel', 'kirrung', 'suhle', 'salzlecke'];
+  const bn = id => (RV.bereiche.find(b => b.id === id) || {}).name || '–';
+  const list = RV.items.slice().sort((a, b) => order.indexOf(a.typ) - order.indexOf(b.typ) || a.name.localeCompare(b.name, 'de', {numeric:true}));
+  const camOk = id => RV.items.some(x => x.typ === 'kamera' && x.aktiv !== false && x.bereich === id);
+  $('rvList').innerHTML = list.map(it => '<tr data-id="'+esc(it.id)+'" class="'+(it.aktiv === false ? 'off' : '')+(RV_SEL && RV_SEL.id === it.id ? ' sel' : '')+'"><td>'+rvIcon(it.typ, 16, it.aktiv === false)+' '+esc(it.typ === 'sitz' ? it.art || 'Hochsitz' : RV_INFO[it.typ].lab)+'</td><td>'+esc(it.name)+(it.haupt ? ' <span class="note">(Prognose)</span>' : '')+'</td><td>'+esc(bn(it.bereich))+'</td><td>'+
+    (it.aktiv === false ? 'stillgelegt' : (it.typ === 'sitz' || it.typ === 'wechsel') && !camOk(it.bereich) ? '<span style="color:var(--mid)">Bereich ohne Kamera</span>' : 'aktiv')+'</td></tr>').join('') ||
+    '<tr><td colspan="4" class="note">Noch nichts eingetragen.</td></tr>';
+  $('rvList').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => {
+    const it = rvItem(tr.dataset.id); if (!it) return;
+    RV_SEL = {id: it.id}; RV_MODE = 'select'; rvRender();
+    if (RVMAP) RVMAP.panTo([it.lat, it.lon]);
+    $('rvmap').scrollIntoView({behavior:'smooth', block:'center'});
+  });
+}
+
+$('cam').addEventListener('change', () => { if (RVMAP && $('revier').classList.contains('on')) rvFocus(); });
+$('rvDiscard').onclick = () => {
+  if (!confirm('Alle ungespeicherten Änderungen verwerfen?')) return;
+  RV = rvClone(DATA.revier); RV_SEL = null; RV_MODE = 'select'; $('rvMsg').textContent = ''; rvRender();
+};
+$('rvSave').onclick = async () => {
+  // umbenannte Sitze/Kameras behalten ihren alten Namen, damit alte Einträge weiter zugeordnet werden
+  const old = {}; (DATA.revier.items || []).forEach(x => old[x.id] = x);
+  RV.items.forEach(it => {
+    const o = old[it.id];
+    if (o && o.name !== it.name && (it.typ === 'sitz' || it.typ === 'kamera')){
+      it.alt = (it.alt || []).filter(n => n !== it.name);
+      if (!it.alt.includes(o.name)) it.alt.push(o.name);
+    }
+  });
+  const noCam = RV.bereiche.filter(b => !RV.items.some(x => x.typ === 'kamera' && x.aktiv !== false && x.bereich === b.id));
+  if (noCam.length && !confirm('Im Bereich '+noCam.map(b => b.name).join(', ')+' ist keine Kamera aktiv – dort gibt es dann keine Prognose. Trotzdem speichern?')) return;
+  $('rvSave').disabled = true; $('rvMsg').textContent = 'Speichere …';
+  try {
+    const r = await api({action:'revier', revier: RV});
+    if (!r.ok) throw new Error(r.error === 'not_allowed' ? 'nur Admins dürfen das Revier ändern' : r.error);
+    DATA.revier = r.revier || rvClone(RV);
+    const cache = store.get('cache', null);
+    if (cache && cache.config){ cache.config.revier = DATA.revier; store.set('cache', cache); }
+    RV = rvClone(DATA.revier); RV_SAVED = JSON.stringify(RV);
+    if (RV_SEL && RV_SEL.id && !rvItem(RV_SEL.id)) RV_SEL = null;
+    applyRevier(); buildNights(); render(); renderAdd(); rvRender();
+    $('rvMsg').textContent = 'Gespeichert ✓ Prognose und Wind-Regel rechnen jetzt mit dem neuen Stand.';
+  } catch (e) {
+    $('rvMsg').textContent = 'Nicht gespeichert: '+(e.message === 'Failed to fetch' ? 'keine Verbindung' : e.message)+'. Bitte nochmal versuchen.';
+    rvStatus();
+  }
+};
+window.addEventListener('beforeunload', e => { if (rvDirty()){ e.preventDefault(); e.returnValue = ''; } });
+
 /* ---------- Datenbank ---------- */
 function deviceId(){
   // zufällige Gerätekennung: Geräte, die sich einmal erfolgreich angemeldet haben, sperrt der Schutz gegen Ausprobieren nie
@@ -893,11 +1468,13 @@ async function mockApi(body){
   const user = {test:{name:'Leif', rolle:'admin'}, jaeger:{name:'Stefan', rolle:'eintragen'}, gast:{name:'Max', rolle:'ansehen'}}[store.get('code', '')];
   if (!user) return {ok:false, error:'wrong_code'};
   if ((body.action === 'add' || body.action === 'delete') && user.rolle === 'ansehen') return {ok:false, error:'not_allowed'};
+  if (body.action === 'revier'){ if (user.rolle !== 'admin') return {ok:false, error:'not_allowed'}; store.set('mockRevier', body.revier); return {ok:true, revier:body.revier}; }
   const adds = store.get('mockAdds', []), dels = store.get('mockDels', []);
   if (body.action === 'load'){
     const [config, base] = await Promise.all([fetch('config.json').then(r => r.json()), fetch('sightings.json').then(r => r.json())]);
     const list = base.map((s, i) => ({...s, id:'x'+i})).concat(adds).filter(s => !dels.includes(s.id));
-    return {ok:true, config, sightings:list, user};
+    config.revier = store.get('mockRevier', null) || config.revier;
+    return {ok:true, config, sightings:list, user, version:'Test'};
   }
   if (body.action === 'add'){ const s = {...body.sighting, von:user.name, id:'m'+Date.now()}; adds.push(s); store.set('mockAdds', adds); return {ok:true, id:s.id}; }
   if (body.action === 'delete'){ const own = adds.find(x => x.id === body.id); if (user.rolle !== 'admin' && (!own || own.von !== user.name)) return {ok:false, error:'Nur eigene Einträge löschen'}; dels.push(body.id); store.set('mockDels', dels); return {ok:true}; }
@@ -906,8 +1483,10 @@ async function mockApi(body){
 function applyLoad(res){
   DATA = res.config; CAMS = DATA.cams; WECHSEL = DATA.wechsel || []; FIELD_FIX = DATA.fieldFix || {}; PLACES = DATA.places || [];
   USER = res.user || USER;
+  $('version').textContent = 'Version '+VERSION+' · Datenbank-Skript '+(res.version || 'alt – bitte Code.gs aktualisieren');
   if (DATA.title){ document.title = DATA.title; $('title').textContent = DATA.title; }
   Object.keys(CAMS).forEach(k => { const o = $('cam').querySelector('option[value="'+k+'"]'); if (o) o.textContent = CAMS[k].name; });
+  applyRevier();
   SHEET = (res.sightings || []).slice().sort((a, b) => (a.datum+a.uhrzeit < b.datum+b.uhrzeit ? -1 : 1));
 }
 function showLogin(msg){
@@ -1012,6 +1591,7 @@ function start(){
   STARTED = true;
   ['mais','mast'].forEach(id => { $(id).value = store.get(id, 'normal'); $(id).onchange = () => { store.set(id, $(id).value); buildNights(); render(); }; });
   $('cam').value = store.get('cam', 'A');
+  if (!CAMS[$('cam').value]) $('cam').value = Object.keys(CAMS)[0];
   $('cam').onchange = () => { store.set('cam', $('cam').value); render(); focusCam(); };
   initMap();
   window.addEventListener('resize', () => { clearTimeout(RZ); RZ = setTimeout(() => { const l = NIGHTS[$('cam').value]; if (l && l[SEL]) renderChart(l[SEL]); }, 150); });
