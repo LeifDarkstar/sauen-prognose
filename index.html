@@ -184,7 +184,7 @@ h3{font-size:14px;margin:14px 0 6px}
   <div>
     <h1 id="title">Sauen-Prognose</h1>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 14:39</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 14:48</div>
   </div>
   <div style="min-width:200px" id="camBox">
     <label for="cam">Kamera für die Prognose</label>
@@ -377,7 +377,7 @@ h3{font-size:14px;margin:14px 0 6px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '29.12.2026 14:39';
+const VERSION = '29.12.2026 14:48';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 const MAIS = {normal:[1,''], milk:[1.15,'Mais in Milchreife'], harvest:[1.2,'Mais frisch geerntet'], none:[0.95,'kein Mais']};
@@ -996,9 +996,10 @@ function renderMap(c){
       const icon = '<div class="seatpin'+(isSel ? ' sel' : '')+'"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 22 L8 9 H16 L20 22" fill="none" stroke="#fff" stroke-width="2"/><rect x="6" y="3" width="12" height="7" rx="1" fill="'+fc+'" stroke="#fff" stroke-width="1.5"/></svg><span>'+esc(s.seat.name)+(s.seat === n.a.seat && n.a.k !== 'bad' ? ' ★' : '')+'</span></div>';
       if (SHOW.sitz) L.marker([s.seat.lat, s.seat.lon], {icon: L.divIcon({className:'', html:icon, iconSize:[0,0]}), zIndexOffset:500})
         .on('click', () => { if (k !== sel){ $('cam').value = k; store.set('cam', k); } pickSeat(s.seat.name); }).addTo(LAYER);
-      if (k === sel && SHOW.sitz && SHOW.schuss){
+      // Schussfeld für alle Sitze; die im anderen Bereich etwas blasser
+      if (SHOW.sitz && SHOW.schuss){
         const fp = [[s.seat.lat, s.seat.lon]].concat(s.seat.rays.map(r => destPoint(s.seat.lat, s.seat.lon, r[0], r[1])));
-        L.polygon(fp, {color:'#ffffff', weight: isSel ? 2 : 1.2, opacity: isSel ? .95 : .75, dashArray: isSel ? null : '3 4', fillColor:'#ffffff', fillOpacity: isSel ? .12 : .07, interactive:false}).addTo(LAYER);
+        L.polygon(fp, {color:'#ffffff', weight: isSel ? 2 : 1.2, opacity: isSel ? .95 : k === sel ? .75 : .5, dashArray: isSel ? null : '3 4', fillColor:'#ffffff', fillOpacity: isSel ? .12 : .07, interactive:false}).addTo(LAYER);
       }
     });
     WECHSEL.filter(w => w.cam === k && SHOW.wechsel).forEach(w => {
