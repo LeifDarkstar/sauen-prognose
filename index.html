@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sauen-Prognose</title>
+<title>Revier Manager</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#3d6b3f">
@@ -79,7 +79,7 @@ select,input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(
 .day .star{font-size:10px;height:12px;line-height:12px;color:var(--good)}
 
 /* Detail + Karte */
-.grid2{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:12px;align-items:stretch}
+.grid2{display:grid;grid-template-columns:1fr minmax(280px,380px);gap:12px;align-items:stretch}
 @media (max-width:760px){.grid2{grid-template-columns:1fr}}
 .detail{margin:0}
 /* Linke Spalte so hoch wie die Karte und innen scrollbar (Handy: nur die Sitzliste) */
@@ -172,7 +172,7 @@ h3{font-size:14px;margin:14px 0 6px}
 .rvlist tr.sel td{background:var(--chip)}
 .showctl{background:var(--card);color:var(--ink);border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.3);font-size:13px;max-width:220px}
 .showbtn{border:0;background:transparent;color:inherit;font:inherit;font-weight:600;padding:8px 12px;cursor:pointer}
-.showbox{padding:0 12px 8px;display:flex;flex-direction:column;gap:2px}
+.showbox{padding:8px 12px 2px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;overscroll-behavior:contain}
 .showbox label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);margin:0;padding:3px 0;cursor:pointer}
 .showbox input{width:20px;height:20px;margin:0}
 .showbox[hidden]{display:none}
@@ -185,12 +185,12 @@ h3{font-size:14px;margin:14px 0 6px}
 <div class="wrap">
 <header>
   <div>
-    <h1 id="title">Sauen-Prognose</h1>
+    <h1 id="title">Revier Manager</h1>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 14:58</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 18:59</div>
   </div>
   <div style="min-width:200px" id="camBox">
-    <label for="cam">Kamera für die Prognose</label>
+    <label for="cam">Revierteil für die Prognose</label>
     <select id="cam">
       <option value="A">Kamera 1</option>
       <option value="B">Kamera 2</option>
@@ -208,9 +208,9 @@ h3{font-size:14px;margin:14px 0 6px}
 <div id="app" hidden>
 <nav>
   <button data-tab="prog" class="on">Prognose</button>
+  <button data-tab="revier">Revier</button>
   <button data-tab="add" id="tabAdd">Eintragen</button>
   <button data-tab="stats">Auswertung</button>
-  <button data-tab="revier">Revier</button>
   <button data-tab="how">So rechnet das Tool</button>
 </nav>
 
@@ -221,10 +221,10 @@ h3{font-size:14px;margin:14px 0 6px}
   </div>
 
   <div class="grid2">
-    <div class="card detail" id="detail"></div>
     <div class="card mapcard">
       <div id="map"></div>
     </div>
+    <div class="card detail" id="detail"></div>
   </div>
 
   <div class="card nightchart" style="margin-top:12px">
@@ -336,7 +336,7 @@ h3{font-size:14px;margin:14px 0 6px}
   </div>
   <div class="card" style="margin-top:12px">
     <h3 style="margin-top:0">Alle Einrichtungen</h3>
-    <div style="overflow-x:auto"><table class="rvlist"><thead><tr><th>Art</th><th>Name</th><th>Bereich</th><th>Status</th></tr></thead><tbody id="rvList"></tbody></table></div>
+    <div style="overflow-x:auto"><table class="rvlist"><thead><tr><th>Art</th><th>Name</th><th>Revierteil</th><th>Status</th></tr></thead><tbody id="rvList"></tbody></table></div>
     <p class="note">Stillgelegte Einrichtungen sind ausgeblendet, alte Einträge behalten aber ihren Ort. Richtig löschen geht nur bei Einrichtungen ohne Einträge.</p>
   </div>
 </section>
@@ -380,7 +380,7 @@ h3{font-size:14px;margin:14px 0 6px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '29.12.2026 14:58';
+const VERSION = '29.12.2026 18:59';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 const MAIS = {normal:[1,''], milk:[1.15,'Mais in Milchreife'], harvest:[1.2,'Mais frisch geerntet'], none:[0.95,'kein Mais']};
@@ -903,7 +903,7 @@ function selSeat(c){ const l = c.a.seats || []; return l.find(s => s.seat.name =
 function pickSeat(name){ SEAT_SEL = name; store.set('seat', name); render(); }
 function ansitzHtml(c){
   const a = c.a, v = VERD[a.k], col = v.color();
-  if (a.none) return '<div class="ansitz card warn note">In diesem Bereich ist kein Hochsitz aktiv. Unter „Revier“ einen Sitz setzen, dann gibt es hier den Ansitz-Wind.</div>';
+  if (a.none) return '<div class="ansitz card warn note">In diesem Revierteil ist kein Hochsitz aktiv. Unter „Revier“ einen Sitz setzen, dann gibt es hier den Ansitz-Wind.</div>';
   const rows = a.seats.slice().sort((x, y) => y.score - x.score).map(s => {
     const sv = VERD[s.k];
     const hrs = s.hours.slice(0, 13).map((h, i) => '<span title="'+pad((18+i)%24)+' Uhr: '+(h?VERD[h.k].lab:'?')+'" style="background:'+(h?VERD[h.k].color():'var(--bar-bg)')+'">'+pad((18+i)%24)+'</span>').join('');
@@ -934,10 +934,18 @@ function showControl(map){
   ctl.onAdd = () => {
     const d = L.DomUtil.create('div', 'showctl');
     const prog = map === MAP;
-    d.innerHTML = '<button type="button" class="showbtn">👁 Anzeigen</button><div class="showbox" hidden>'+
-      SHOW_LIST.filter(s => prog || !s[2]).map(s => '<label><input type="checkbox" data-show="'+s[0]+'"'+(SHOW[s[0]] ? ' checked' : '')+'> '+s[1]+'</label>').join('')+'</div>';
+    // Knopf unten, Liste darüber und höchstens so hoch wie die Karte – so bleibt „Schließen“ auch am Handy sichtbar
+    d.innerHTML = '<div class="showbox" hidden>'+
+      SHOW_LIST.filter(s => prog || !s[2]).map(s => '<label><input type="checkbox" data-show="'+s[0]+'"'+(SHOW[s[0]] ? ' checked' : '')+'> '+s[1]+'</label>').join('')+
+      '</div><button type="button" class="showbtn">👁 Anzeigen</button>';
     L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
-    d.querySelector('.showbtn').onclick = () => { const b = d.querySelector('.showbox'); b.hidden = !b.hidden; };
+    const btn = d.querySelector('.showbtn'), box = d.querySelector('.showbox');
+    btn.onclick = () => {
+      box.hidden = !box.hidden;
+      box.style.maxHeight = Math.max(120, map.getSize().y - 70)+'px';
+      btn.textContent = box.hidden ? '👁 Anzeigen' : '✕ Schließen';
+    };
+    map.on('click', () => { if (!box.hidden) btn.click(); });
     d.querySelectorAll('[data-show]').forEach(c => c.onchange = () => setShow(c.dataset.show, c.checked));
     return d;
   };
@@ -1400,7 +1408,8 @@ function rvPanel(){
     el.innerHTML = '<h3 style="margin-top:0">Übersicht</h3><p class="note">'+cnt('sitz')+' Hochsitze · '+cnt('kamera')+' Kameras · '+cnt('wechsel')+' Wechsel'+
       (cnt('kirrung') + cnt('suhle') + cnt('salzlecke') ? ' · '+cnt('kirrung')+' Kirrung · '+cnt('suhle')+' Suhle · '+cnt('salzlecke')+' Salzlecke' : '')+'</p>'+
       '<p class="note">'+(RV_MODE === 'grenze' ? 'Tippe auf die Karte, um den ersten Grenzpunkt zu setzen.' : can ? 'Tippe auf einen Punkt auf der Karte oder in der Liste, um ihn zu bearbeiten.' : 'Tippe auf einen Punkt, um Details zu sehen.')+'</p>'+
-      '<p class="note">Weißer Fächer = Schussfeld des Sitzes (am Wald abgeschnitten) · blauer Fächer = Blickfeld der Kamera · orange Linie = Reviergrenze · Wald (OpenStreetMap) und alles andere blendest du unten links über „Anzeigen“ ein und aus.</p>';
+      '<p class="note">Weißer Fächer = Schussfeld des Sitzes (am Wald abgeschnitten) · blauer Fächer = Blickfeld der Kamera · orange Linie = Reviergrenze · Wald (OpenStreetMap) und alles andere blendest du unten links über „Anzeigen“ ein und aus.</p>'+rvTeileHtml(can);
+    rvTeileBind(can);
     return;
   }
   const typ = it.typ, sitz = typ === 'sitz', kam = typ === 'kamera', uses = rvUses(it);
@@ -1409,14 +1418,14 @@ function rvPanel(){
   h += '<div class="f"><label for="rvName">Name</label><input id="rvName" maxlength="40" value="'+esc(it.name)+'"'+dis+'></div>';
   h += '<div class="two">';
   if (sitz) h += '<div class="f"><label for="rvArt">Art</label><select id="rvArt"'+dis+'>'+RV_ARTEN.map(a => opt(a, a, it.art || 'Hochsitz')).join('')+'</select></div>';
-  h += '<div class="f"><label for="rvBer">Bereich</label><select id="rvBer"'+dis+'>'+RV.bereiche.map(b => opt(b.id, b.name, it.bereich)).join('')+'</select></div></div>';
+  h += '<div class="f"><label for="rvBer">Revierteil</label><select id="rvBer"'+dis+'>'+RV.bereiche.map(b => opt(b.id, b.name, it.bereich)).join('')+'</select></div></div>';
   if (sitz || kam){
     h += '<div class="f"><label for="rvBlick">Blickrichtung: <b id="rvBlickTxt">'+(it.blick || 0)+'° · '+rvDir(it.blick || 0)+'</b></label><input type="range" id="rvBlick" min="0" max="359" step="1" value="'+(it.blick || 0)+'"'+dis+'></div>';
     h += '<div class="two"><div class="f"><label for="rvWin">Öffnungswinkel (°)</label><input type="number" id="rvWin" min="10" max="360" step="5" value="'+(it.winkel || (sitz ? 180 : 55))+'"'+dis+'></div>'+
       '<div class="f"><label for="rvWeite">'+(sitz ? 'Schussentfernung (m)' : 'Reichweite (m)')+'</label><input type="number" id="rvWeite" min="5" max="600" step="5" value="'+(it.weite || (sitz ? SHOT : 30))+'"'+dis+'></div></div>';
     if (can) h += '<button class="btn ghost" id="rvAuto" style="margin-bottom:10px">Blick: Rücken zum Wald</button>';
   }
-  if (kam) h += '<label class="chk f"><input type="checkbox" id="rvHaupt"'+(it.haupt ? ' checked' : '')+dis+'> Prognose-Kamera für diesen Bereich (Wetter, Kartenpunkt, Wind-Regel)</label>';
+  if (kam) h += '<label class="chk f"><input type="checkbox" id="rvHaupt"'+(it.haupt ? ' checked' : '')+dis+'> Prognose-Kamera für diesen Revierteil (Wetter, Kartenpunkt, Wind-Regel)</label>';
   if (sitz && it.aktiv !== false){
     // Sicht vor Ort: Wechsel und Prognose-Kamera im Bereich bis 250 m
     const cam = RV.items.find(x => x.typ === 'kamera' && x.aktiv !== false && x.bereich === it.bereich && x.haupt) || RV.items.find(x => x.typ === 'kamera' && x.aktiv !== false && x.bereich === it.bereich);
@@ -1477,13 +1486,44 @@ function rvPanel(){
   $('rvDone').onclick = () => { RV_SEL = null; rvChanged(); };
 }
 
+// Revierteile: je Teil eine eigene Prognose (Wetter und Kartenpunkt an der Prognose-Kamera des Teils)
+function rvTeileHtml(can){
+  const dis = can ? '' : ' disabled';
+  const rows = RV.bereiche.map(b => {
+    const n = RV.items.filter(x => x.bereich === b.id).length;
+    const cam = RV.items.find(x => x.typ === 'kamera' && x.aktiv !== false && x.bereich === b.id && x.haupt) || RV.items.find(x => x.typ === 'kamera' && x.aktiv !== false && x.bereich === b.id);
+    return '<div class="f" style="border-top:1px dashed var(--line);padding-top:8px"><div class="two"><div><input data-teil="'+esc(b.id)+'" maxlength="40" value="'+esc(b.name)+'"'+dis+' aria-label="Name des Revierteils"></div>'+
+      (can ? '<div style="flex:0 0 auto"><button class="btn ghost" data-teildel="'+esc(b.id)+'"'+(n || RV.bereiche.length < 2 ? ' disabled' : '')+' style="color:var(--bad)">Löschen</button></div>' : '')+'</div>'+
+      '<p class="note" style="margin:4px 0 0">'+n+' Einrichtungen · '+(cam ? 'Prognose-Kamera: '+esc(cam.name) : '<span style="color:var(--mid)">noch keine Kamera – setze eine, dann gibt es hier eine Prognose</span>')+'</p></div>';
+  }).join('');
+  return '<h3>Revierteile</h3>'+rows+(can ? '<button class="btn ghost" id="rvTeilNeu">+ Revierteil</button><p class="note">Löschen geht nur bei leeren Revierteilen. Einrichtungen ordnest du beim jeweiligen Punkt einem anderen Revierteil zu.</p>' : '');
+}
+function rvTeileBind(can){
+  if (!can) return;
+  document.querySelectorAll('[data-teil]').forEach(inp => inp.onchange = () => {
+    const b = RV.bereiche.find(x => x.id === inp.dataset.teil), v = inp.value.trim();
+    if (!v || RV.bereiche.some(x => x !== b && x.name.toLowerCase() === v.toLowerCase())){ $('rvMsg').textContent = v ? 'Den Namen „'+v+'“ gibt es schon.' : 'Bitte einen Namen eingeben.'; inp.value = b.name; return; }
+    $('rvMsg').textContent = ''; b.name = v; rvChanged();
+  });
+  document.querySelectorAll('[data-teildel]').forEach(btn => btn.onclick = () => {
+    const b = RV.bereiche.find(x => x.id === btn.dataset.teildel);
+    if (!b || !confirm('Revierteil „'+b.name+'“ löschen? (Wird erst mit „Speichern“ endgültig.)')) return;
+    RV.bereiche = RV.bereiche.filter(x => x !== b); rvChanged();
+  });
+  $('rvTeilNeu').onclick = () => {
+    let n = RV.bereiche.length + 1; while (RV.bereiche.some(x => x.name === 'Revierteil '+n)) n++;
+    let id; do { id = 'T'+Math.random().toString(36).slice(2, 7); } while (RV.bereiche.some(x => x.id === id));
+    RV.bereiche.push({id, name:'Revierteil '+n}); rvChanged();
+    $('rvMsg').textContent = 'Neuer Revierteil angelegt. Setze dort eine Kamera (sie wird die Prognose-Kamera) und ordne Sitze und Wechsel diesem Teil zu.';
+  };
+}
 function rvList(){
   const order = ['sitz', 'kamera', 'wechsel', 'kirrung', 'suhle', 'salzlecke'];
   const bn = id => (RV.bereiche.find(b => b.id === id) || {}).name || '–';
   const list = RV.items.slice().sort((a, b) => order.indexOf(a.typ) - order.indexOf(b.typ) || a.name.localeCompare(b.name, 'de', {numeric:true}));
   const camOk = id => RV.items.some(x => x.typ === 'kamera' && x.aktiv !== false && x.bereich === id);
   $('rvList').innerHTML = list.map(it => '<tr data-id="'+esc(it.id)+'" class="'+(it.aktiv === false ? 'off' : '')+(RV_SEL && RV_SEL.id === it.id ? ' sel' : '')+'"><td>'+rvIcon(it.typ, 16, it.aktiv === false)+' '+esc(it.typ === 'sitz' ? it.art || 'Hochsitz' : RV_INFO[it.typ].lab)+'</td><td>'+esc(it.name)+(it.haupt ? ' <span class="note">(Prognose)</span>' : '')+'</td><td>'+esc(bn(it.bereich))+'</td><td>'+
-    (it.aktiv === false ? 'stillgelegt' : (it.typ === 'sitz' || it.typ === 'wechsel') && !camOk(it.bereich) ? '<span style="color:var(--mid)">Bereich ohne Kamera</span>' : 'aktiv')+'</td></tr>').join('') ||
+    (it.aktiv === false ? 'stillgelegt' : (it.typ === 'sitz' || it.typ === 'wechsel') && !camOk(it.bereich) ? '<span style="color:var(--mid)">Revierteil ohne Kamera</span>' : 'aktiv')+'</td></tr>').join('') ||
     '<tr><td colspan="4" class="note">Noch nichts eingetragen.</td></tr>';
   $('rvList').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => {
     const it = rvItem(tr.dataset.id); if (!it) return;
@@ -1509,7 +1549,7 @@ $('rvSave').onclick = async () => {
     }
   });
   const noCam = RV.bereiche.filter(b => !RV.items.some(x => x.typ === 'kamera' && x.aktiv !== false && x.bereich === b.id));
-  if (noCam.length && !confirm('Im Bereich '+noCam.map(b => b.name).join(', ')+' ist keine Kamera aktiv – dort gibt es dann keine Prognose. Trotzdem speichern?')) return;
+  if (noCam.length && !confirm('Im Revierteil '+noCam.map(b => b.name).join(', ')+' ist keine Kamera aktiv – dort gibt es dann keine Prognose. Trotzdem speichern?')) return;
   $('rvSave').disabled = true; $('rvMsg').textContent = 'Speichere …';
   try {
     const r = await api({action:'revier', revier: RV});
@@ -1520,6 +1560,7 @@ $('rvSave').onclick = async () => {
     RV = rvClone(DATA.revier); RV_SAVED = JSON.stringify(RV);
     if (RV_SEL && RV_SEL.id && !rvItem(RV_SEL.id)) RV_SEL = null;
     applyRevier(); buildNights(); render(); renderAdd(); rvRender();
+    if (Object.keys(CAMS).some(k => !WX[k])) loadWeather();   // neuer Revierteil: Wetter dafür holen
     $('rvMsg').textContent = 'Gespeichert ✓ Prognose und Wind-Regel rechnen jetzt mit dem neuen Stand.';
   } catch (e) {
     $('rvMsg').textContent = 'Nicht gespeichert: '+(e.message === 'Failed to fetch' ? 'keine Verbindung' : e.message)+'. Bitte nochmal versuchen.';
@@ -1562,7 +1603,7 @@ function applyLoad(res){
   DATA = res.config; CAMS = DATA.cams; WECHSEL = DATA.wechsel || []; FIELD_FIX = DATA.fieldFix || {}; PLACES = DATA.places || [];
   USER = res.user || USER;
   $('version').textContent = 'Version '+VERSION+' · Datenbank-Skript '+(res.version || 'alt – bitte Code.gs aktualisieren');
-  if (DATA.title){ document.title = DATA.title; $('title').textContent = DATA.title; }
+  if (DATA.title){ DATA.title = DATA.title.replace(/^Revier (\S+) Sauen-Prognose$/, 'Revier Manager $1'); document.title = DATA.title; $('title').textContent = DATA.title; }
   Object.keys(CAMS).forEach(k => { const o = $('cam').querySelector('option[value="'+k+'"]'); if (o) o.textContent = CAMS[k].name; });
   applyRevier();
   SHEET = (res.sightings || []).slice().sort((a, b) => (a.datum+a.uhrzeit < b.datum+b.uhrzeit ? -1 : 1));
