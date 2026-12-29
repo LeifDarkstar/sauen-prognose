@@ -165,6 +165,12 @@ h3{font-size:14px;margin:14px 0 6px}
 .rvlist tr{cursor:pointer}
 .rvlist tr.off td{color:var(--muted)}
 .rvlist tr.sel td{background:var(--chip)}
+.showctl{background:var(--card);color:var(--ink);border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.3);font-size:13px;max-width:220px}
+.showbtn{border:0;background:transparent;color:inherit;font:inherit;font-weight:600;padding:8px 12px;cursor:pointer}
+.showbox{padding:0 12px 8px;display:flex;flex-direction:column;gap:2px}
+.showbox label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);margin:0;padding:3px 0;cursor:pointer}
+.showbox input{width:20px;height:20px;margin:0}
+.showbox[hidden]{display:none}
 .gpin{transform:translate(-50%,-50%);position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;pointer-events:none}
 .gpin span{font-size:10px;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000;white-space:nowrap}
 @media (max-width:520px){.hbar span:first-child{width:105px}.hbar b{width:88px}.pct{font-size:38px}.mapcard{min-height:340px}}
@@ -176,7 +182,7 @@ h3{font-size:14px;margin:14px 0 6px}
   <div>
     <h1 id="title">Sauen-Prognose</h1>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 13:10</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 14:14</div>
   </div>
   <div style="min-width:200px" id="camBox">
     <label for="cam">Kamera für die Prognose</label>
@@ -369,7 +375,7 @@ h3{font-size:14px;margin:14px 0 6px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '29.12.2026 13:10';
+const VERSION = '29.12.2026 14:14';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 const MAIS = {normal:[1,''], milk:[1.15,'Mais in Milchreife'], harvest:[1.2,'Mais frisch geerntet'], none:[0.95,'kein Mais']};
@@ -401,14 +407,15 @@ function rvBearingDist(a, b) {
   return {b: (Math.atan2(y, x) / RV_RAD + 360) % 360, d: 6371000 * 2 * Math.asin(Math.sqrt(h))};
 }
 
-// Waldflächen mit Umriss-Rechteck, damit die Punktprüfung schnell bleibt
-function rvPolys(list) {
+// Waldflächen (und Lichtungen darin) mit Umriss-Rechteck, damit die Punktprüfung schnell bleibt
+function rvBoxed(list) {
   return (list || []).map(p => {
     let a = 90, b = -90, c = 180, d = -180;
     p.forEach(q => { a = Math.min(a, q[0]); b = Math.max(b, q[0]); c = Math.min(c, q[1]); d = Math.max(d, q[1]); });
     return {p, box: [a, b, c, d]};
   });
 }
+function rvPolys(list, holes) { const P = rvBoxed(list); P.holes = rvBoxed(holes); return P; }
 function rvInPoly(lat, lon, poly) {
   let c = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -418,7 +425,8 @@ function rvInPoly(lat, lon, poly) {
   return c;
 }
 function rvInForest(P, lat, lon) {
-  return P.some(f => lat >= f.box[0] && lat <= f.box[1] && lon >= f.box[2] && lon <= f.box[3] && rvInPoly(lat, lon, f.p));
+  const hit = f => lat >= f.box[0] && lat <= f.box[1] && lon >= f.box[2] && lon <= f.box[3] && rvInPoly(lat, lon, f.p);
+  return P.some(hit) && !(P.holes || []).some(hit);
 }
 // Abstand bis zum Wald je 5°-Richtung (10–600 m, null = kein Wald)
 function rvForestProfile(P, lat, lon) {
@@ -446,7 +454,7 @@ function rvRays(P, lat, lon, view, fov, range) {
 function rvAutoView(P, lat, lon) {
   const k = 111320 * Math.cos(lat * RV_RAD);
   let best = null;
-  P.forEach(f => {
+  P.concat(P.holes || []).forEach(f => {
     const pts = f.p.map(q => [(q[1] - lon) * k, (q[0] - lat) * 111320]);
     for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
       const x1 = pts[j][0], y1 = pts[j][1], dx = pts[i][0] - x1, dy = pts[i][1] - y1, L = dx * dx + dy * dy;
@@ -469,8 +477,8 @@ function rvAreaHa(pts) {
 const rvPlaceName = it => it.typ === 'sitz' ? 'Hochsitz ' + it.name : it.name;
 
 // Rechendaten aus dem Revier: Bereiche (je eine Prognose-Kamera), Wechsel, Sitze, Sicht-Korrekturen, Orte für Einträge
-function rvDerive(revier, forestPolys, withRays) {
-  const P = rvPolys(forestPolys), items = revier.items || [], on = items.filter(it => it.aktiv !== false);
+function rvDerive(revier, cfg, withRays) {
+  const P = rvPolys(cfg.forestPolys, cfg.forestHoles), items = revier.items || [], on = items.filter(it => it.aktiv !== false);
   const cams = {}, camId = {};
   (revier.bereiche || []).forEach(b => {
     const list = on.filter(it => it.typ === 'kamera' && it.bereich === b.id);
@@ -885,6 +893,42 @@ function ansitzHtml(c){
     '<div class="note" style="margin-bottom:6px">Beurteilt wird das beste Fenster ('+pad(bestWindow(c.f.month).from)+'–'+pad(bestWindow(c.f.month).to)+' Uhr).</div>'+rows+'</div></div>';
 }
 
+/* ---------- Anzeige auf den Karten (gilt für beide Karten, bleibt auf dem Gerät gespeichert) ---------- */
+const SHOW_LIST = [['sitz','Hochsitze'], ['schuss','Schussfelder'], ['witterung','Witterung (Wind)','prog'], ['kamera','Kameras'], ['wechsel','Wechsel'],
+  ['kirrung','Kirrungen'], ['suhle','Suhlen'], ['salzlecke','Salzlecken'], ['grenze','Reviergrenze'], ['wald','Wald (OpenStreetMap)'], ['mond','Mondbahn','prog']];
+const SHOW = Object.assign({}, ...SHOW_LIST.map(s => ({[s[0]]: s[0] !== 'wald'})), store.get('show', {}));
+const SHOW_MAPS = [];
+function forestLayer(){
+  const st = {color:'#c8f5b4', weight:1.5, dashArray:'5 4', fill:false, interactive:false};
+  return L.layerGroup([L.polygon(DATA.forestPolys, Object.assign({}, st, {fill:true, fillColor:'#1f4d22', fillOpacity:.08})),
+                       L.polygon(DATA.forestHoles || [], st)]);
+}
+function showControl(map){
+  const ctl = L.control({position:'bottomleft'}), forest = forestLayer();
+  if (SHOW.wald) forest.addTo(map);
+  ctl.onAdd = () => {
+    const d = L.DomUtil.create('div', 'showctl');
+    const prog = map === MAP;
+    d.innerHTML = '<button type="button" class="showbtn">👁 Anzeigen</button><div class="showbox" hidden>'+
+      SHOW_LIST.filter(s => prog || !s[2]).map(s => '<label><input type="checkbox" data-show="'+s[0]+'"'+(SHOW[s[0]] ? ' checked' : '')+'> '+s[1]+'</label>').join('')+'</div>';
+    L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+    d.querySelector('.showbtn').onclick = () => { const b = d.querySelector('.showbox'); b.hidden = !b.hidden; };
+    d.querySelectorAll('[data-show]').forEach(c => c.onchange = () => setShow(c.dataset.show, c.checked));
+    return d;
+  };
+  ctl.addTo(map);
+  SHOW_MAPS.push({map, forest, el: ctl.getContainer()});
+}
+function setShow(k, on){
+  SHOW[k] = on; store.set('show', SHOW);
+  SHOW_MAPS.forEach(m => {
+    m.el.querySelectorAll('[data-show="'+k+'"]').forEach(c => c.checked = on);
+    if (k === 'wald'){ if (on) m.forest.addTo(m.map); else m.forest.remove(); }
+  });
+  const l = NIGHTS[$('cam').value]; if (MAP && l && l[SEL]) renderMap(l[SEL]);
+  if (RVMAP) rvDraw();
+}
+
 /* ---------- Karte ---------- */
 let MAP = null, LAYER = null, COMPASS = null;
 function initMap(){
@@ -899,7 +943,7 @@ function initMap(){
   (store.get('layer','sat') === 'osm' ? osm : sat).addTo(MAP);
   L.control.layers({'Luftbild':sat, 'Karte':osm}, null, {position:'topleft'}).addTo(MAP);
   MAP.on('baselayerchange', e => store.set('layer', e.layer === osm ? 'osm' : 'sat'));
-  L.polygon(DATA.forestPolys, {color:'#c8f5b4', weight:1.5, dashArray:'5 4', fillColor:'#1f4d22', fillOpacity:.08, interactive:false}).addTo(MAP);
+  showControl(MAP);
   LAYER = L.layerGroup().addTo(MAP);
   MAP.on('zoomend', () => { const l = NIGHTS[$('cam').value]; if (l && l[SEL]) renderMap(l[SEL]); });
   if (window.ResizeObserver) new ResizeObserver(() => MAP.invalidateSize()).observe($('map'));
@@ -924,20 +968,20 @@ function renderMap(c){
     const len = Math.max(120, 80 * 156543.03 * Math.cos(cm.lat*RAD) / Math.pow(2, MAP.getZoom()));
     n.a.seats.forEach(s => {
       const vm = s.main, fc = VERD[s.k].color();
-      if (vm && vm.k !== 'calm'){
+      if (SHOW.witterung && vm && vm.k !== 'calm'){
         const pts = [[s.seat.lat, s.seat.lon]];
         for (let a = -25; a <= 25; a += 5) pts.push(destPoint(s.seat.lat, s.seat.lon, vm.down + a, len));
         L.polygon(pts, {color:VERD[vm.k].color(), weight:1.5, fillColor:VERD[vm.k].color(), fillOpacity: k === sel ? .4 : .18, interactive:false}).addTo(LAYER);
       }
-      const icon = '<div class="seatpin"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 22 L8 9 H16 L20 22" fill="none" stroke="#fff" stroke-width="2"/><rect x="6" y="3" width="12" height="7" rx="1" fill="'+fc+'" stroke="#fff" stroke-width="1.5"/></svg><span>'+s.seat.name+(s === n.a && n.a.k !== 'bad' ? ' ★' : '')+'</span></div>';
-      L.marker([s.seat.lat, s.seat.lon], {icon: L.divIcon({className:'', html:icon, iconSize:[0,0]}), interactive:false}).addTo(LAYER);
-      if (k === sel){
+      const icon = '<div class="seatpin"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 22 L8 9 H16 L20 22" fill="none" stroke="#fff" stroke-width="2"/><rect x="6" y="3" width="12" height="7" rx="1" fill="'+fc+'" stroke="#fff" stroke-width="1.5"/></svg><span>'+esc(s.seat.name)+(s === n.a && n.a.k !== 'bad' ? ' ★' : '')+'</span></div>';
+      if (SHOW.sitz) L.marker([s.seat.lat, s.seat.lon], {icon: L.divIcon({className:'', html:icon, iconSize:[0,0]}), interactive:false}).addTo(LAYER);
+      if (k === sel && SHOW.schuss){
         const fp = [[s.seat.lat, s.seat.lon]].concat(s.seat.rays.map(r => destPoint(s.seat.lat, s.seat.lon, r[0], r[1])));
         L.polygon(fp, {color:'#ffffff', weight:1.2, opacity:.75, dashArray:'3 4', fillColor:'#ffffff', fillOpacity:.07, interactive:false}).addTo(LAYER);
       }
     });
-    WECHSEL.filter(w => w.cam === k).forEach(w => {
-      const wi = '<div class="wpin"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#e8873a" stroke="#fff" stroke-width="2"/></svg><span>'+w.name.replace('Wechsel ','W')+'</span></div>';
+    WECHSEL.filter(w => w.cam === k && SHOW.wechsel).forEach(w => {
+      const wi = '<div class="wpin"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#e8873a" stroke="#fff" stroke-width="2"/></svg><span>'+esc(w.name.replace('Wechsel ','W'))+'</span></div>';
       L.marker([w.lat, w.lon], {icon: L.divIcon({className:'', html:wi, iconSize:[0,0]}), interactive:false}).addTo(LAYER);
     });
     const L1 = lastSighting(k);
@@ -948,15 +992,17 @@ function renderMap(c){
   }
   // Reviergrenze und weitere Punkte aus „Revier“
   const rv = DATA.revier;
-  if (rv && rv.grenze && rv.grenze.length >= 3) L.polygon(rv.grenze, {color:'#ff9f1c', weight:2, opacity:.9, fill:false, dashArray:'8 5', interactive:false}).addTo(LAYER);
-  if (rv) (rv.items || []).filter(it => it.aktiv !== false && RV_POI[it.typ]).forEach(it => {
+  if (SHOW.grenze && rv && rv.grenze && rv.grenze.length >= 3) L.polygon(rv.grenze, {color:'#ff9f1c', weight:2, opacity:.9, fill:false, dashArray:'8 5', interactive:false}).addTo(LAYER);
+  // weitere Kameras (z. B. am Sitz) und Kirrung/Suhle/Salzlecke – die Prognose-Kamera hat ihren eigenen Punkt
+  const mainCam = it => Object.keys(CAMS).some(k => CAMS[k].lat === it.lat && CAMS[k].lon === it.lon);
+  if (rv) (rv.items || []).filter(it => it.aktiv !== false && SHOW[it.typ] && (RV_POI[it.typ] || (it.typ === 'kamera' && !mainCam(it)))).forEach(it => {
     const html = '<div class="gpin">'+rvIcon(it.typ, 18)+'<span>'+esc(it.name)+'</span></div>';
     L.marker([it.lat, it.lon], {icon: L.divIcon({className:'', html, iconSize:[0,0]}), interactive:false}).addTo(LAYER);
   });
   // Mondbahn: Richtung des Mondes je Stunde, als Bogen um die Kamera
   const cmS = CAMS[sel], track = moonTrack(c.f.date, cmS.lat, cmS.lon).filter(p => p.alt > 0);
   const mcol = css('--moon');
-  if (track.length){
+  if (track.length && SHOW.mond){
     const rM = Math.max(220, 210 * 156543.03 * Math.cos(cmS.lat*RAD) / Math.pow(2, MAP.getZoom()));
     const pos = p => destPoint(cmS.lat, cmS.lon, p.az, rM * (0.75 + 0.25 * Math.cos(p.alt*RAD)));
     L.polyline(track.map(pos), {color:mcol, weight:3, opacity:.9, dashArray:'1 7', lineCap:'round', interactive:false}).addTo(LAYER);
@@ -1103,7 +1149,7 @@ function rvIcon(typ, size, off){
 // Rechendaten (Kameras, Wechsel, Sitze, Orte) aus dem gespeicherten Revier – danach rechnen Prognose und Wind-Regel damit
 function applyRevier(){
   if (!DATA.revier) return;
-  const d = rvDerive(DATA.revier, DATA.forestPolys, true);
+  const d = rvDerive(DATA.revier, DATA, true);
   CAMS = d.cams; WECHSEL = d.wechsel; DATA.seats = d.seats; FIELD_FIX = d.fieldFix; PLACES = d.places; RV_AREA = d.area;
   const sel = $('cam'), keep = sel.value;
   sel.innerHTML = Object.keys(CAMS).map(k => '<option value="'+k+'">'+esc(CAMS[k].name)+'</option>').join('');
@@ -1119,7 +1165,7 @@ function rvOpen(){
     return;
   }
   if (!RV){ RV = rvClone(DATA.revier); RV_SAVED = JSON.stringify(RV); }
-  if (!RV_P) RV_P = rvPolys(DATA.forestPolys);
+  if (!RV_P) RV_P = rvPolys(DATA.forestPolys, DATA.forestHoles);
   const first = !RVMAP;
   if (!RVMAP) rvInitMap();
   setTimeout(() => { if (!RVMAP) return; RVMAP.invalidateSize(); if (first) rvFocus(); }, 60);
@@ -1133,7 +1179,7 @@ function rvInitMap(){
   const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Luftbild © Esri'});
   (store.get('layer','sat') === 'osm' ? osm : sat).addTo(RVMAP);
   L.control.layers({'Luftbild':sat, 'Karte':osm}, null, {position:'topleft'}).addTo(RVMAP);
-  L.polygon(DATA.forestPolys, {color:'#c8f5b4', weight:1.5, dashArray:'5 4', fillColor:'#1f4d22', fillOpacity:.08, interactive:false}).addTo(RVMAP);
+  showControl(RVMAP);
   RVL = L.layerGroup().addTo(RVMAP);
   rvFocus();
   RVMAP.on('click', rvMapClick);
@@ -1200,7 +1246,7 @@ function rvDraw(){
   RVL.clearLayers(); RV_REF = {};
   const can = rvCan(), g = RV.grenze, gm = RV_MODE === 'grenze' && can;
   // Grenze
-  const gl = g.length >= 3 ? L.polygon(g, {color:'#ff9f1c', weight:3, fillColor:'#ff9f1c', fillOpacity:.06, interactive:false}).addTo(RVL)
+  const gl = !SHOW.grenze && !gm ? null : g.length >= 3 ? L.polygon(g, {color:'#ff9f1c', weight:3, fillColor:'#ff9f1c', fillOpacity:.06, interactive:false}).addTo(RVL)
     : g.length === 2 ? L.polyline(g, {color:'#ff9f1c', weight:3, interactive:false}).addTo(RVL) : null;
   if (gm){
     const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
@@ -1223,8 +1269,10 @@ function rvDraw(){
   }
   // Einrichtungen
   RV.items.forEach(it => {
-    const off = it.aktiv === false, sel = RV_SEL && RV_SEL.id === it.id, ref = RV_REF[it.id] = {};
-    if ((it.typ === 'sitz' || it.typ === 'kamera') && !off){
+    const off = it.aktiv === false, sel = RV_SEL && RV_SEL.id === it.id;
+    if (!SHOW[it.typ] && !sel) return;
+    const ref = RV_REF[it.id] = {};
+    if ((it.typ === 'sitz' ? SHOW.schuss || sel : it.typ === 'kamera') && !off){
       const col = it.typ === 'sitz' ? '#ffffff' : '#7cc0ff';
       ref.fan = L.polygon(rvFan(it), {color:col, weight: sel ? 2 : 1.2, opacity: sel ? .95 : .6, dashArray: sel ? null : '3 4',
         fillColor:col, fillOpacity: sel ? .16 : .06, interactive:false}).addTo(RVL);
@@ -1282,6 +1330,7 @@ function rvMapClick(e){
   }
   if (!RV_INFO[RV_MODE]){ if (RV_SEL){ RV_SEL = null; rvChanged(); } return; }
   const typ = RV_MODE, base = RV_INFO[typ].neu;
+  if (!SHOW[typ]) setShow(typ, true);
   let n = 1; while (RV.items.some(it => it.typ === typ && it.name === base+' '+n)) n++;
   const it = {id: 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2, 5), typ, name: base+' '+n, bereich: rvNearestArea(lat, lon), lat, lon, aktiv:true};
   if (typ === 'sitz') Object.assign(it, {art:'Hochsitz', blick: rvAutoView(RV_P, lat, lon), winkel:180, weite:SHOT});
@@ -1322,7 +1371,7 @@ function rvPanel(){
     el.innerHTML = '<h3 style="margin-top:0">Übersicht</h3><p class="note">'+cnt('sitz')+' Hochsitze · '+cnt('kamera')+' Kameras · '+cnt('wechsel')+' Wechsel'+
       (cnt('kirrung') + cnt('suhle') + cnt('salzlecke') ? ' · '+cnt('kirrung')+' Kirrung · '+cnt('suhle')+' Suhle · '+cnt('salzlecke')+' Salzlecke' : '')+'</p>'+
       '<p class="note">'+(RV_MODE === 'grenze' ? 'Tippe auf die Karte, um den ersten Grenzpunkt zu setzen.' : can ? 'Tippe auf einen Punkt auf der Karte oder in der Liste, um ihn zu bearbeiten.' : 'Tippe auf einen Punkt, um Details zu sehen.')+'</p>'+
-      '<p class="note">Weißer Fächer = Schussfeld des Sitzes (am Wald abgeschnitten) · blauer Fächer = Blickfeld der Kamera · orange Linie = Reviergrenze · grün gestrichelt = Wald laut OpenStreetMap.</p>';
+      '<p class="note">Weißer Fächer = Schussfeld des Sitzes (am Wald abgeschnitten) · blauer Fächer = Blickfeld der Kamera · orange Linie = Reviergrenze · Wald (OpenStreetMap) und alles andere blendest du unten links über „Anzeigen“ ein und aus.</p>';
     return;
   }
   const typ = it.typ, sitz = typ === 'sitz', kam = typ === 'kamera', uses = rvUses(it);
