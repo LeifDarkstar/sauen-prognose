@@ -82,6 +82,9 @@ select,input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(
 .grid2{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:12px;align-items:stretch}
 @media (max-width:760px){.grid2{grid-template-columns:1fr}}
 .detail{margin:0}
+/* Linke Spalte so hoch wie die Karte und innen scrollbar (Handy: nur die Sitzliste) */
+@media (min-width:761px){.grid2{height:min(82vh,780px)}.detail{overflow-y:auto;overscroll-behavior:contain}}
+@media (max-width:760px){.seatlist{max-height:55vh;overflow-y:auto;overscroll-behavior:contain}}
 .nhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .nday{font-weight:600}
 .ndate{color:var(--muted);font-size:13px}
@@ -184,7 +187,7 @@ h3{font-size:14px;margin:14px 0 6px}
   <div>
     <h1 id="title">Sauen-Prognose</h1>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 14:48</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 14:58</div>
   </div>
   <div style="min-width:200px" id="camBox">
     <label for="cam">Kamera für die Prognose</label>
@@ -377,7 +380,7 @@ h3{font-size:14px;margin:14px 0 6px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '29.12.2026 14:48';
+const VERSION = '29.12.2026 14:58';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 const MAIS = {normal:[1,''], milk:[1.15,'Mais in Milchreife'], harvest:[1.2,'Mais frisch geerntet'], none:[0.95,'kein Mais']};
@@ -843,6 +846,8 @@ function render(){
     const L = lastSighting(k);
     return '<div><b>'+CAMS[k].name+'</b>Letzte Sichtung: '+sinceText(L)+'</div>';
   }).join('');
+  // Scrollstand der linken Spalte beim Neuzeichnen behalten (z. B. nach Antippen eines Sitzes)
+  const sl0 = document.querySelector('#detail .seatlist'), keepScroll = [$('detail').scrollTop, sl0 ? sl0.scrollTop : 0];
   $('detail').innerHTML =
     '<div class="nhead"><span class="nday">'+(c.i===0?'Heute Nacht':dayLabel(c))+(c===top&&c.s.p>=.2?' · ★ beste Jagdnacht':'')+'</span><span class="ndate">'+c.d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' → '+new Date(c.d.getTime()+864e5).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+'</span></div>'+
     '<div class="pct" style="color:'+col+'">'+Math.round(c.s.p*100)+' %</div>'+
@@ -861,6 +866,7 @@ function render(){
     '<div class="camrow">'+cams+'</div>';
 
   document.querySelectorAll('#detail [data-seat]').forEach(d => d.onclick = () => pickSeat(d.dataset.seat));
+  $('detail').scrollTop = keepScroll[0]; const sl1 = document.querySelector('#detail .seatlist'); if (sl1) sl1.scrollTop = keepScroll[1];
   renderMap(c);
   renderChart(c);
 
@@ -909,7 +915,7 @@ function ansitzHtml(c){
   const head = a.k === 'bad' ? 'Kein Sitz hat heute guten Wind' : 'Am besten: '+a.seat.name;
   return '<div class="ansitz" style="background:color-mix(in srgb, '+col+' 12%, transparent);border:1px solid color-mix(in srgb, '+col+' 45%, transparent)">'+
     '<div style="flex:1"><div class="big" style="color:'+col+'">Ansitz-Wind: '+head+'</div>'+
-    '<div class="note" style="margin-bottom:6px">Beurteilt wird das beste Fenster ('+pad(bestWindow(c.f.month).from)+'–'+pad(bestWindow(c.f.month).to)+' Uhr). Sitz antippen: Mondbahn und Schussfeld auf der Karte.</div>'+rows+'</div></div>';
+    '<div class="note" style="margin-bottom:6px">Beurteilt wird das beste Fenster ('+pad(bestWindow(c.f.month).from)+'–'+pad(bestWindow(c.f.month).to)+' Uhr). Sitz antippen: Mondbahn und Schussfeld auf der Karte.</div><div class="seatlist">'+rows+'</div></div></div>';
 }
 
 /* ---------- Anzeige auf den Karten (gilt für beide Karten, bleibt auf dem Gerät gespeichert) ---------- */
