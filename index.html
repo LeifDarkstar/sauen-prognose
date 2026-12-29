@@ -202,7 +202,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
     <h1 id="title">Revier Manager</h1>
     <div class="hallo" id="hallo" hidden></div>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 20:14</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 20:23</div>
   </div>
   <div style="min-width:200px" id="camBox">
     <label for="cam">Revierteil für die Prognose</label>
@@ -441,7 +441,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '29.12.2026 20:14';
+const VERSION = '29.12.2026 20:23';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 // „Gesamtes Revier“: alle Revierteile zusammen (Grundeinstellung); je Nacht zählt der Revierteil mit der besten Chance
@@ -1860,6 +1860,8 @@ function stkHtml(n, w, fallwild, keep){
     out.push('<div class="stk" data-stk="'+i+'"><b>'+(n > 1 ? (i + 1)+'. Stück' : 'Stück')+'</b><div class="row" style="margin-top:4px">'+
       '<div><label>Klasse</label><select data-f="klasse"><option value="">– bitte wählen –</option>'+kl.map(x => '<option'+(x === k.klasse ? ' selected' : '')+'>'+esc(x)+'</option>').join('')+'</select></div>'+
       '<div style="max-width:120px"><label>Gewicht aufgebr. (kg)</label><input data-f="gewicht" inputmode="decimal" value="'+esc(k.gewicht || '')+'"></div>'+
+      (fallwild ? '' : '<div><label>Geschossen vom Sitz</label><select data-f="ort"><option value="">wie bei der Sichtung</option>'+
+        stSitze().map(o => '<option'+(o === k.ort ? ' selected' : '')+'>'+esc(o)+'</option>').join('')+'</select></div>')+
       (fallwild ? '' : '<div><label>Schütze</label><input data-f="schuetze" maxlength="40" value="'+esc(k.schuetze !== undefined ? k.schuetze : USER.name)+'"></div>')+
       (w === SW ? '<div><label>Wildmarke / Trichinen-Nr.</label><input data-f="marke" maxlength="40" value="'+esc(k.marke || '')+'"></div>' : '')+
       '</div></div>');
@@ -1896,6 +1898,15 @@ function stRows(){
   return STRECKE.filter(x => (!F.wild || x.wildart === F.wild) && (!F.jj || jagdjahr(x.datum) === F.jj) && (!F.teil || teilOf(x) === F.teil) &&
     (!F.ort || x.ort === F.ort) && (!F.sch || (x.schuetze || '') === F.sch) && (!F.abg || x.abgang === F.abg));
 }
+// alle Hochsitze des Reviers (auch ohne Abschuss), darunter die übrigen Orte aus der Strecke (Kameras, Straßen …)
+function stSitze(){ return PLACES.filter(p => p.name.startsWith('Hochsitz')).map(p => p.name); }
+function stOrtSelect(){
+  const sitze = stSitze(), andere = [...new Set(STRECKE.map(x => x.ort).filter(o => o && !sitze.includes(o)))].sort();
+  const n = o => STRECKE.filter(x => x.ort === o).length, opt = o => '<option value="'+esc(o)+'"'+(o === ST_F.ort ? ' selected' : '')+'>'+esc(o)+' ('+n(o)+')</option>';
+  return '<div><label for="stfOrt">Sitz / Ort</label><select id="stfOrt"><option value="">alle Orte</option>'+
+    '<optgroup label="Hochsitze">'+sitze.map(opt).join('')+'</optgroup>'+
+    (andere.length ? '<optgroup label="Andere Orte">'+andere.map(opt).join('')+'</optgroup>' : '')+'</select></div>';
+}
 function stFilterHtml(){
   const uniq = f => [...new Set(STRECKE.map(f).filter(Boolean))].sort();
   const jjs = [...new Set(STRECKE.map(x => jagdjahr(x.datum)).concat([heuteJJ()]))].sort().reverse();
@@ -1904,7 +1915,7 @@ function stFilterHtml(){
   return sel('stfWild', 'Wildart', uniq(x => x.wildart), ST_F.wild, 'alle Wildarten')+
     sel('stfJJ', 'Jagdjahr (1.4.–31.3.)', jjs, ST_F.jj, 'alle Jagdjahre')+
     sel('stfTeil', 'Revierteil', Object.keys(CAMS).map(k => [k, CAMS[k].name]), ST_F.teil, 'ganzes Revier')+
-    sel('stfOrt', 'Sitz / Ort', uniq(x => x.ort), ST_F.ort, 'alle Orte')+
+    stOrtSelect()+
     sel('stfSch', 'Schütze', uniq(x => x.schuetze), ST_F.sch, 'alle Schützen')+
     sel('stfAbg', 'Abgang', ['erlegt', FALLWILD], ST_F.abg, 'erlegt und Fallwild');
 }
@@ -2189,7 +2200,7 @@ async function mockApi(body){
     const st = (s.strecke || []).slice(0, s.erlegt || 0); delete s.strecke;
     while (st.length < (s.erlegt || 0)) st.push({});
     adds.push(s); store.set('mockAdds', adds);
-    st.forEach((x, i) => strecke.push({...x, id:'ms'+Date.now()+i, sichtung:s.id, wildart:s.wildart, abgang:'erlegt', datum:s.datum, uhrzeit:s.uhrzeit, ort:s.ort, von:user.name}));
+    st.forEach((x, i) => strecke.push({...x, id:'ms'+Date.now()+i, sichtung:s.id, wildart:s.wildart, abgang:'erlegt', datum:s.datum, uhrzeit:s.uhrzeit, von:user.name, ort:x.ort || s.ort}));
     save(); return {ok:true, id:s.id};
   }
   if (body.action === 'update'){
@@ -2204,7 +2215,7 @@ async function mockApi(body){
     edits[s.id] = n; store.set('mockEdits', edits);
     strecke.filter(x => x.sichtung === s.id).forEach(x => x.wildart = n.wildart);
     for (let k = strecke.filter(x => x.sichtung === s.id).length, j = 0; k < n.erlegt; k++, j++)
-      strecke.push({...(st[j] || {}), id:'ms'+Date.now()+k, sichtung:s.id, wildart:n.wildart, abgang:'erlegt', datum:n.datum, uhrzeit:n.uhrzeit, ort:n.ort, von:user.name});
+      strecke.push({...(st[j] || {}), id:'ms'+Date.now()+k, sichtung:s.id, wildart:n.wildart, abgang:'erlegt', datum:n.datum, uhrzeit:n.uhrzeit, von:user.name, ort:(st[j] || {}).ort || n.ort});
     save(); return {ok:true};
   }
   if (body.action === 'delete'){
@@ -2393,7 +2404,7 @@ $('fSave').onclick = async () => {
   if (EDIT){ s.id = EDIT.id;
     if (s.erlegt < EDIT.erlegt){ $('fMsg').textContent = 'Weniger erlegt geht nur unter „Strecke“: dort das Stück löschen.'; return; } }
   if (stk.length && !fw && !schonOk(wild, s.datum, stk)) return;
-  if (s.erlegt) s.strecke = stk.map(x => ({...x, bereich: placeArea(s.ort)}));
+  if (s.erlegt) s.strecke = stk.map(x => ({...x, bereich: placeArea(x.ort || s.ort)}));
   if (!fw) store.set('ort', s.ort);
   store.set('fWild', wild);
   $('fSave').disabled = true; $('fMsg').textContent = 'Speichere …';
