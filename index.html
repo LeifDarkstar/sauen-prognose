@@ -202,7 +202,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
     <h1 id="title">Revier Manager</h1>
     <div class="hallo" id="hallo" hidden></div>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 20:23</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 20:31</div>
   </div>
   <div style="min-width:200px" id="camBox">
     <label for="cam">Revierteil für die Prognose</label>
@@ -441,7 +441,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '29.12.2026 20:23';
+const VERSION = '29.12.2026 20:31';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 // „Gesamtes Revier“: alle Revierteile zusammen (Grundeinstellung); je Nacht zählt der Revierteil mit der besten Chance
@@ -2031,7 +2031,7 @@ function stEditRender(){
     '</div><div class="row" style="margin-top:8px">'+
     '<div><label for="seDate">Datum</label><input type="date" id="seDate" value="'+esc(x.datum || '')+'"></div>'+
     '<div><label for="seTime">Uhrzeit</label><input type="time" id="seTime" value="'+esc(x.uhrzeit || '')+'"></div>'+
-    '<div><label for="seOrt">Sitz / Ort</label><input id="seOrt" list="seOrte" maxlength="60" value="'+esc(x.ort || '')+'"><datalist id="seOrte">'+PLACES.map(p => '<option>'+esc(p.name)+'</option>').join('')+'</datalist></div>'+
+    seOrtHtml(x.ort || '')+
     '<div><label for="seTeil">Revierteil</label><select id="seTeil"><option value="">'+(x.ort && !x.bereich ? 'aus dem Ort' : '–')+'</option>'+Object.keys(CAMS).map(k => '<option value="'+k+'"'+(k === x.bereich ? ' selected' : '')+'>'+esc(CAMS[k].name)+'</option>').join('')+'</select></div>'+
     '</div><div class="row" style="margin-top:8px">'+
     '<div style="max-width:140px"><label for="seKg">Gewicht aufgebr. (kg)</label><input id="seKg" inputmode="decimal" value="'+esc(kg(x.gewicht))+'"></div>'+
@@ -2042,6 +2042,15 @@ function stEditRender(){
     '<div style="flex:0 0 auto"><button class="btn ghost" id="seCancel">Abbrechen</button></div>'+
     (x.id ? '<div style="flex:0 0 auto"><button class="btn ghost" id="seDel" style="color:var(--bad)">Löschen</button></div>' : '')+
     '<div class="note" id="seMsg" style="flex:3"></div></div>';
+  const ortSync = () => {
+    const frei = $('seOrt').value === '__frei';
+    $('seOrtFreiBox').hidden = !frei;
+    // Revierteil folgt dem gewählten Sitz
+    const a = !frei && (RV_AREA[$('seOrt').value] || (PLACES.find(p => p.name === $('seOrt').value) || {}).area);
+    if (a && CAMS[a]) $('seTeil').value = a;
+  };
+  $('seOrt').onchange = () => { ortSync(); if ($('seOrt').value === '__frei') $('seOrtFrei').focus(); };
+  $('seOrtFreiBox').hidden = $('seOrt').value !== '__frei';
   $('seWild').onchange = () => { ST_EDIT.wildart = $('seWild').value; ST_EDIT.klasse = ''; stEditRead(); stEditRender(); };
   $('seCancel').onclick = () => { ST_EDIT = null; stEditRender(); };
   $('seSave').onclick = stEditSave;
@@ -2051,9 +2060,20 @@ function stEditRender(){
     catch (e) { $('seMsg').textContent = 'Nicht gelöscht: '+e.message; }
   };
 }
+// Auswahlliste statt Textfeld (Safari zeigt bei Textfeldern mit Inhalt keine Vorschläge): Hochsitze, Kameras, sonstiger Ort
+function seOrtHtml(ort){
+  const sitze = stSitze(), rest = PLACES.map(p => p.name).filter(n => !sitze.includes(n));
+  const known = !ort || sitze.includes(ort) || rest.includes(ort);
+  const opt = o => '<option'+(o === ort ? ' selected' : '')+'>'+esc(o)+'</option>';
+  return '<div><label for="seOrt">Sitz / Ort</label><select id="seOrt"><option value="">– bitte wählen –</option>'+
+    '<optgroup label="Hochsitze">'+sitze.map(opt).join('')+'</optgroup>'+
+    '<optgroup label="Kameras und andere Orte">'+rest.map(opt).join('')+'</optgroup>'+
+    '<option value="__frei"'+(known ? '' : ' selected')+'>anderer Ort (eintippen) …</option></select></div>'+
+    '<div id="seOrtFreiBox"><label for="seOrtFrei">Ort</label><input id="seOrtFrei" maxlength="60" placeholder="z. B. Kreisstraße" value="'+(known ? '' : esc(ort))+'"></div>';
+}
 function stEditRead(){
   const x = ST_EDIT;
-  Object.assign(x, {klasse: $('seKl').value, datum: $('seDate').value, uhrzeit: $('seTime').value, ort: $('seOrt').value.trim(), bereich: $('seTeil').value,
+  Object.assign(x, {klasse: $('seKl').value, datum: $('seDate').value, uhrzeit: $('seTime').value, ort: $('seOrt').value === '__frei' ? $('seOrtFrei').value.trim() : $('seOrt').value, bereich: $('seTeil').value,
     gewicht: $('seKg').value.trim(), schuetze: $('seSch').value.trim(), marke: $('seMarke').value.trim(), notiz: $('seNote').value.trim()});
   if (!x.sichtung) x.abgang = $('seAbg').value;
   return x;
