@@ -255,6 +255,10 @@ h3{font-size:14px;margin:14px 0 6px}
     <div id="stMoon"></div>
   </div>
   <div class="card">
+    <h3 style="margin-top:0">Abschüsse und Ansitz-Wind</h3>
+    <div id="stKills"></div>
+  </div>
+  <div class="card">
     <h3 style="margin-top:0">Nächte mit Anblick je Monat</h3>
     <div class="months" id="stMonths"></div>
     <p class="note">Die Jahre unterscheiden sich stark. Darum zählt die Jahreszeit im Tool nur halb.</p>
@@ -268,15 +272,16 @@ h3{font-size:14px;margin:14px 0 6px}
 <section class="panel" id="how">
   <div class="card">
     <h2>So rechnet das Tool</h2>
+    <p class="note" id="howUpdated"></p>
     <p>Ausgangspunkt ist deine Grundquote: In <b id="howBase"></b> der Nächte war mindestens eine Sau auf der Kamera. Diese Zahl wird pro Nacht mit Faktoren hoch- oder runtergerechnet:</p>
     <table>
       <tr><th>Faktor</th><th>Wirkung</th><th>Belegt durch deine Daten?</th></tr>
-      <tr><td>Luftdruck fällt um mehr als 2 hPa in 24 h</td><td>× 0,65</td><td>Ja, in beiden Jahren gleich (14 % statt 25 %)</td></tr>
-      <tr><td>Luftdruck stabil oder steigend</td><td>× 1,15</td><td>Ja</td></tr>
-      <tr><td>Wind aus Ost / Südost</td><td>× 0,80</td><td>Teilweise, 2025 deutlich, 2026 schwach</td></tr>
-      <tr><td>Wind aus Süd bis West</td><td>× 1,08</td><td>Teilweise</td></tr>
-      <tr><td>Mehr als 4 °C wärmer als am Vorabend</td><td>× 0,60</td><td>Schwach, nur 22 solcher Nächte</td></tr>
-      <tr><td>Sauen in den letzten 2 Nächten an dieser Kamera</td><td>× 1,10</td><td>Leicht</td></tr>
+      <tr><td>Luftdruck fällt um mehr als 2 hPa in 24 h</td><td>× <span class="fx" data-k="pFall"></span></td><td>Ja, in jedem bisher ausgewerteten Jahr</td></tr>
+      <tr><td>Luftdruck stabil oder steigend</td><td>× <span class="fx" data-k="pOk"></span></td><td>Ja</td></tr>
+      <tr><td>Wind aus Ost / Südost</td><td>× <span class="fx" data-k="wEast"></span></td><td>Teilweise</td></tr>
+      <tr><td>Wind aus Süd bis West</td><td>× <span class="fx" data-k="wWest"></span></td><td>Teilweise</td></tr>
+      <tr><td>Mehr als 4 °C wärmer als am Vorabend</td><td>× <span class="fx" data-k="warm"></span></td><td>Schwach, selten</td></tr>
+      <tr><td>Sauen in den letzten 2 Nächten an dieser Kamera</td><td>× <span class="fx" data-k="series"></span></td><td>Leicht</td></tr>
       <tr><td>Monat</td><td>× 0,69 bis 1,30</td><td>Halb gewichtet, weil die Jahre stark schwanken</td></tr>
       <tr><td>Mais / Mast (deine Einstellung)</td><td>× 0,85 bis 1,20</td><td>Nein, Erfahrungswerte</td></tr>
     </table>
@@ -488,21 +493,24 @@ function circMean(dirs, w){
   dirs.forEach((a,i) => { x += w[i]*Math.sin(a*RAD); y += w[i]*Math.cos(a*RAD); });
   return (Math.atan2(x, y)/RAD + 360) % 360;
 }
+const F_START = {pFall:.65, pOk:1.15, wEast:.8, wWest:1.08, warm:.6, series:1.1};
+function factors(){ return Object.assign({}, F_START, DATA.factors || {}); }
 function scoreNight(f, last){
   const r = [];
   let p = DATA.base;
   const mf = DATA.mf[f.month];
   p *= mf; if (Math.abs(mf-1) >= .05) r.push(['Jahreszeit ('+MON[f.month-1]+')', mf]);
-  if (f.dp24 < -2){ p *= .65; r.push(['Druck fällt '+f.dp24.toFixed(1)+' hPa', .65]); }
-  else { p *= 1.15; r.push([(f.dp24 >= 2 ? 'Druck steigt +' : 'Druck stabil ')+f.dp24.toFixed(1)+' hPa', 1.15]); }
+  const F = factors();
+  if (f.dp24 < -2){ p *= F.pFall; r.push(['Druck fällt '+f.dp24.toFixed(1)+' hPa', F.pFall]); }
+  else { p *= F.pOk; r.push([(f.dp24 >= 2 ? 'Druck steigt +' : 'Druck stabil ')+f.dp24.toFixed(1)+' hPa', F.pOk]); }
   if (f.wind > 5){
-    if (f.wdir >= 67.5 && f.wdir < 157.5){ p *= .8; r.push(['Wind aus '+WD[f.wsec], .8]); }
-    else if (f.wdir >= 157.5 && f.wdir < 292.5){ p *= 1.08; r.push(['Wind aus '+WD[f.wsec], 1.08]); }
+    if (f.wdir >= 67.5 && f.wdir < 157.5){ p *= F.wEast; r.push(['Wind aus '+WD[f.wsec], F.wEast]); }
+    else if (f.wdir >= 157.5 && f.wdir < 292.5){ p *= F.wWest; r.push(['Wind aus '+WD[f.wsec], F.wWest]); }
   }
-  if (f.dtemp > 4){ p *= .6; r.push(['Deutlich wärmer (+'+f.dtemp.toFixed(0)+' °C)', .6]); }
+  if (f.dtemp > 4){ p *= F.warm; r.push(['Deutlich wärmer (+'+f.dtemp.toFixed(0)+' °C)', F.warm]); }
   if (last){
     const since = Math.round((new Date(f.date) - new Date(last.night)) / 864e5);
-    if (since >= 1 && since <= 2){ p *= 1.1; r.push(['Sauen vor '+since+' Nacht'+(since>1?'en':'')+' da', 1.1]); }
+    if (since >= 1 && since <= 2){ p *= F.series; r.push(['Sauen vor '+since+' Nacht'+(since>1?'en':'')+' da', F.series]); }
   }
   const mais = MAIS[$('mais').value], mast = MAST[$('mast').value];
   if (mais[0] !== 1){ p *= mais[0]; r.push([mais[1], mais[0]]); }
@@ -843,7 +851,8 @@ function hbars(el, rows){
 }
 function renderStats(){
   const S = DATA.stats;
-  $('statsIntro').textContent = 'Grundlage: '+DATA.nights+' Nächte (Jan 2025 – Dez 2026), davon '+DATA.seenNights+' mit Sauen auf der Kamera ('+Math.round(DATA.base*100)+' %). In Klammern: Anzahl Nächte.';
+  const rg = DATA.range ? DATA.range.map(d => d.split('-').reverse().join('.')).join(' – ') : 'Jan 2025 – Dez 2026';
+  $('statsIntro').textContent = 'Grundlage: '+DATA.nights+' Nächte ('+rg+'), davon '+DATA.seenNights+' mit Sauen auf der Kamera ('+Math.round(DATA.base*100)+' %). In Klammern: Anzahl Nächte.';
   hbars('stPressure', S.pressure); hbars('stWind', S.wind); hbars('stMoon', S.moon);
   const mn = ['J','F','M','A','M','J','J','A','S','O','N','D'];
   let html = '<div></div>'+mn.map(x => '<div><b>'+x+'</b></div>').join('');
@@ -858,12 +867,31 @@ function renderStats(){
   const max = Math.max(...order.map(h => DATA.hist[h]));
   $('stHours').innerHTML = order.map(h => '<div class="hbar"><span>'+pad(h)+':00–'+pad((h+1)%24)+':00</span><span class="t"><i style="width:'+(DATA.hist[h]/max*100)+'%"></i></span><b>'+DATA.hist[h]+' Bilder</b></div>').join('');
   $('howBase').textContent = Math.round(DATA.base*100)+' %';
+  const F = factors();
+  document.querySelectorAll('.fx').forEach(e => e.textContent = F[e.dataset.k].toFixed(2).replace('.', ','));
+  $('howUpdated').textContent = DATA.updated
+    ? 'Die Gewichte werden jeden Montag aus allen Einträgen neu berechnet. Zuletzt: '+new Date(DATA.updated).toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'})+'.'
+    : 'Die Gewichte werden jeden Montag aus allen Einträgen neu berechnet – die erste Neuberechnung steht noch aus.';
+  const K = DATA.kills;
+  const VK = {good:['passt','var(--good)'], mid:['knapp','var(--mid)'], bad:['schlecht','var(--bad)'], calm:['windstill','var(--muted)']};
+  $('stKills').innerHTML = !K ? '<p class="note">Erscheint nach der ersten automatischen Neuberechnung.</p>' : !K.length ? '<p class="note">Noch keine Abschüsse eingetragen.</p>' :
+    '<div style="overflow-x:auto"><table><thead><tr><th>Datum</th><th>Ort</th><th>Erlegt</th><th>Wind</th><th>Ansitz-Wind je Sitz</th></tr></thead><tbody>'+
+    K.slice().reverse().map(k => '<tr><td>'+esc(k.datum.split('-').reverse().join('.'))+' '+esc(k.uhrzeit)+'</td><td>'+esc(k.ort)+(k.notiz ? '<br><span class="note">'+esc(k.notiz)+'</span>' : '')+'</td><td>'+esc(k.erlegt)+'</td><td>'+
+      (k.ws == null ? '<span class="note">Wetter folgt</span>' : arrowSvg(k.wd, 12)+' '+WD[Math.floor(((k.wd + 22.5) % 360)/45)]+' '+Math.round(k.ws)+' km/h')+'</td><td>'+
+      (k.seats ? Object.keys(k.seats).map(n => '<span class="chip" style="margin:1px"><span style="color:'+VK[k.seats[n]][1]+'">●</span> '+esc(n)+'</span>').join(' ') : '')+'</td></tr>').join('')+
+    '</tbody></table></div><p class="note">Zeigt, ob die Wind-Regel zu den echten Abschüssen passt. Steht bei einem Abschuss kein Sitz auf Grün, stimmt die Regel dort noch nicht – dann bitte Bescheid geben.</p>';
 }
 
 /* ---------- Datenbank ---------- */
+function deviceId(){
+  // zufällige Gerätekennung: Geräte, die sich einmal erfolgreich angemeldet haben, sperrt der Schutz gegen Ausprobieren nie
+  let id = store.get('device', '');
+  if (!id){ id = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); store.set('device', id); }
+  return id;
+}
 async function api(body){
   if (MOCK) return mockApi(body);
-  const r = await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({...body, code: store.get('code', '')})});
+  const r = await fetch(SCRIPT_URL, {method:'POST', body: JSON.stringify({...body, code: store.get('code', ''), device: deviceId()})});
   if (!r.ok) throw new Error('HTTP '+r.status);
   return r.json();
 }
@@ -905,6 +933,7 @@ async function boot(){
   $('subline').textContent = 'Lade Revierdaten …';
   let res = null, offline = false;
   try { res = await api({action:'load'}); } catch (e) { res = null; }
+  if (res && !res.ok && res.error === 'locked'){ store.set('code', ''); return showLogin('Zu viele Fehlversuche. Bitte in 15 Minuten nochmal versuchen.'); }
   if (res && !res.ok && res.error === 'wrong_code'){ store.set('code', ''); store.set('cache', null); return showLogin('Dieser Code ist unbekannt oder gesperrt.'); }
   if (!res || !res.ok || !res.config){
     const cache = store.get('cache', null);
