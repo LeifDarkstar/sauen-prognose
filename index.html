@@ -58,7 +58,8 @@ select,input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(
 .ansitz{margin-top:12px;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
 .ansitz .big{font-weight:700;font-size:15px}
 .ansitz .txt{font-size:13px}
-.seat{border-top:1px dashed var(--line);padding:7px 0 6px}
+.seat{border-top:1px dashed var(--line);padding:7px 6px 6px;margin:0 -6px;cursor:pointer;border-radius:8px}
+.seat.sel{background:color-mix(in srgb, var(--moon) 22%, transparent)}
 .seat:first-of-type{border-top:0}
 .seat.best .seathead b::after{content:' ★';color:var(--good)}
 .seathead{display:flex;justify-content:space-between;font-size:13px}
@@ -69,7 +70,8 @@ select,input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(
 .mpin.big svg{filter:drop-shadow(0 0 6px rgba(240,225,160,.9))}
 .wpin{transform:translate(-8px,-8px);position:absolute;left:0;top:0;display:flex;align-items:center;gap:2px;pointer-events:none}
 .wpin span{background:rgba(232,135,58,.9);color:#fff;font-size:10px;font-weight:700;padding:0 4px;border-radius:4px}
-.seatpin{transform:translate(-50%,-50%);position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.seatpin{transform:translate(-50%,-50%);position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.seatpin.sel span{background:rgba(120,100,20,.9);font-weight:700}
 .seatpin svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
 .seatpin span{background:rgba(20,25,20,.75);color:#fff;font-size:11px;padding:0 5px;border-radius:4px;margin-top:1px;white-space:nowrap}
 .ansitz .hours{display:flex;gap:3px;margin-top:6px}
@@ -182,7 +184,7 @@ h3{font-size:14px;margin:14px 0 6px}
   <div>
     <h1 id="title">Sauen-Prognose</h1>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 14:14</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 14:39</div>
   </div>
   <div style="min-width:200px" id="camBox">
     <label for="cam">Kamera für die Prognose</label>
@@ -375,7 +377,7 @@ h3{font-size:14px;margin:14px 0 6px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '29.12.2026 14:14';
+const VERSION = '29.12.2026 14:39';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 const MAIS = {normal:[1,''], milk:[1.15,'Mais in Milchreife'], harvest:[1.2,'Mais frisch geerntet'], none:[0.95,'kein Mais']};
@@ -429,24 +431,36 @@ function rvInForest(P, lat, lon) {
   return P.some(hit) && !(P.holes || []).some(hit);
 }
 // Abstand bis zum Wald je 5°-Richtung (10–600 m, null = kein Wald)
+// Erster Wald entlang einer Richtung. Sitze stehen am Waldrand und OpenStreetMap ist auf 10–30 m ungenau:
+// Wald direkt am Sitz zählt nur, wenn er weiter als 40 m reicht (dann Rückgabe „close“), sonst erst der Wald dahinter.
+const RV_EDGE = 40;
+function rvFirstForest(P, lat, lon, br, step, max, close) {
+  let lead = true;
+  for (let m = step; m <= max; m += step) {
+    const q = rvDest(lat, lon, br, m), f = rvInForest(P, q[0], q[1]);
+    if (lead) {
+      if (!f) lead = false;
+      else if (m > RV_EDGE) return close;
+      continue;
+    }
+    if (f && m >= 20) return m;
+  }
+  return null;
+}
+// Abstand bis zum Wald je 5°-Richtung (bis 600 m, null = kein Wald)
 function rvForestProfile(P, lat, lon) {
   const out = [];
-  for (let b = 0; b < 360; b += 5) {
-    let hit = null;
-    for (let m = 10; m <= 600; m += 10) { const q = rvDest(lat, lon, b, m); if (rvInForest(P, q[0], q[1])) { hit = m; break; } }
-    out.push(hit);
-  }
+  for (let b = 0; b < 360; b += 5) out.push(rvFirstForest(P, lat, lon, b, 10, 600, 10));
   return out;
 }
-// Schussfeld: Strahlen alle 5° im Öffnungswinkel, bis zur Schussentfernung oder bis zum Wald (die ersten 20 m am Sitz zählen nicht)
+// Schussfeld: Strahlen alle 5° im Öffnungswinkel, bis zur Schussentfernung oder bis zum Wald
 function rvRays(P, lat, lon, view, fov, range) {
   const half = Math.max(5, Math.min(180, fov / 2)), rays = [];
   const n = Math.max(2, Math.round(2 * half / 5));
   for (let i = 0; i <= n; i++) {
     const br = (view - half + 2 * half * i / n + 360) % 360;
-    let L = range;
-    for (let m = 20; m <= range; m += 5) { const q = rvDest(lat, lon, br, m); if (rvInForest(P, q[0], q[1])) { L = m; break; } }
-    rays.push([Math.round(br), L]);
+    const hit = rvFirstForest(P, lat, lon, br, 5, range, 20);
+    rays.push([Math.round(br), hit === null ? range : hit]);
   }
   return rays;
 }
@@ -846,6 +860,7 @@ function render(){
     ansitzHtml(c)+
     '<div class="camrow">'+cams+'</div>';
 
+  document.querySelectorAll('#detail [data-seat]').forEach(d => d.onclick = () => pickSeat(d.dataset.seat));
   renderMap(c);
   renderChart(c);
 
@@ -876,13 +891,17 @@ function moonHint(c, seat){
   const off = angDiff(mid.az, seat.view);
   return off <= 60 ? ' · Mond steht vor dir (Gegenlicht)' : off >= 120 ? ' · Mond im Rücken, Feld ausgeleuchtet' : ' · Mond seitlich';
 }
+// gewählter Hochsitz (Antippen in der Liste oder auf der Karte) – bleibt gespeichert; sonst der beste Sitz der Nacht
+let SEAT_SEL = store.get('seat', '');
+function selSeat(c){ const l = c.a.seats || []; return l.find(s => s.seat.name === SEAT_SEL) || l.find(s => s.seat === c.a.seat) || null; }
+function pickSeat(name){ SEAT_SEL = name; store.set('seat', name); render(); }
 function ansitzHtml(c){
   const a = c.a, v = VERD[a.k], col = v.color();
   if (a.none) return '<div class="ansitz card warn note">In diesem Bereich ist kein Hochsitz aktiv. Unter „Revier“ einen Sitz setzen, dann gibt es hier den Ansitz-Wind.</div>';
   const rows = a.seats.slice().sort((x, y) => y.score - x.score).map(s => {
     const sv = VERD[s.k];
     const hrs = s.hours.slice(0, 13).map((h, i) => '<span title="'+pad((18+i)%24)+' Uhr: '+(h?VERD[h.k].lab:'?')+'" style="background:'+(h?VERD[h.k].color():'var(--bar-bg)')+'">'+pad((18+i)%24)+'</span>').join('');
-    return '<div class="seat'+(s === a ? ' best' : '')+'"><div class="seathead"><b>'+s.seat.name+'</b><span style="color:'+sv.color()+';font-weight:600">● '+sv.lab+'</span></div>'+
+    return '<div class="seat'+(s.seat === a.seat ? ' best' : '')+(s === selSeat(c) ? ' sel' : '')+'" data-seat="'+esc(s.seat.name)+'"><div class="seathead"><b>'+esc(s.seat.name)+(s === selSeat(c) ? ' <span class="note">· Mondbahn</span>' : '')+'</b><span style="color:'+sv.color()+';font-weight:600">● '+sv.lab+'</span></div>'+
       '<div class="txt">'+seatText(s.main)+'</div>'+
       '<div class="note" style="font-size:12px">Blick nach '+WD[Math.floor(((s.seat.view + 22.5) % 360)/45)]+(seatTargets(s.seat).length ? ' · im Schussfeld: '+(seatField(s.seat).join(', ') || 'kein Wechsel') : '')+moonHint(c, s.seat)+'</div>'+
       '<div class="hours">'+hrs+'</div></div>';
@@ -890,7 +909,7 @@ function ansitzHtml(c){
   const head = a.k === 'bad' ? 'Kein Sitz hat heute guten Wind' : 'Am besten: '+a.seat.name;
   return '<div class="ansitz" style="background:color-mix(in srgb, '+col+' 12%, transparent);border:1px solid color-mix(in srgb, '+col+' 45%, transparent)">'+
     '<div style="flex:1"><div class="big" style="color:'+col+'">Ansitz-Wind: '+head+'</div>'+
-    '<div class="note" style="margin-bottom:6px">Beurteilt wird das beste Fenster ('+pad(bestWindow(c.f.month).from)+'–'+pad(bestWindow(c.f.month).to)+' Uhr).</div>'+rows+'</div></div>';
+    '<div class="note" style="margin-bottom:6px">Beurteilt wird das beste Fenster ('+pad(bestWindow(c.f.month).from)+'–'+pad(bestWindow(c.f.month).to)+' Uhr). Sitz antippen: Mondbahn und Schussfeld auf der Karte.</div>'+rows+'</div></div>';
 }
 
 /* ---------- Anzeige auf den Karten (gilt für beide Karten, bleibt auf dem Gerät gespeichert) ---------- */
@@ -968,16 +987,18 @@ function renderMap(c){
     const len = Math.max(120, 80 * 156543.03 * Math.cos(cm.lat*RAD) / Math.pow(2, MAP.getZoom()));
     n.a.seats.forEach(s => {
       const vm = s.main, fc = VERD[s.k].color();
-      if (SHOW.witterung && vm && vm.k !== 'calm'){
+      if (SHOW.sitz && SHOW.witterung && vm && vm.k !== 'calm'){
         const pts = [[s.seat.lat, s.seat.lon]];
         for (let a = -25; a <= 25; a += 5) pts.push(destPoint(s.seat.lat, s.seat.lon, vm.down + a, len));
         L.polygon(pts, {color:VERD[vm.k].color(), weight:1.5, fillColor:VERD[vm.k].color(), fillOpacity: k === sel ? .4 : .18, interactive:false}).addTo(LAYER);
       }
-      const icon = '<div class="seatpin"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 22 L8 9 H16 L20 22" fill="none" stroke="#fff" stroke-width="2"/><rect x="6" y="3" width="12" height="7" rx="1" fill="'+fc+'" stroke="#fff" stroke-width="1.5"/></svg><span>'+esc(s.seat.name)+(s === n.a && n.a.k !== 'bad' ? ' ★' : '')+'</span></div>';
-      if (SHOW.sitz) L.marker([s.seat.lat, s.seat.lon], {icon: L.divIcon({className:'', html:icon, iconSize:[0,0]}), interactive:false}).addTo(LAYER);
-      if (k === sel && SHOW.schuss){
+      const isSel = k === sel && s === selSeat(n);
+      const icon = '<div class="seatpin'+(isSel ? ' sel' : '')+'"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 22 L8 9 H16 L20 22" fill="none" stroke="#fff" stroke-width="2"/><rect x="6" y="3" width="12" height="7" rx="1" fill="'+fc+'" stroke="#fff" stroke-width="1.5"/></svg><span>'+esc(s.seat.name)+(s.seat === n.a.seat && n.a.k !== 'bad' ? ' ★' : '')+'</span></div>';
+      if (SHOW.sitz) L.marker([s.seat.lat, s.seat.lon], {icon: L.divIcon({className:'', html:icon, iconSize:[0,0]}), zIndexOffset:500})
+        .on('click', () => { if (k !== sel){ $('cam').value = k; store.set('cam', k); } pickSeat(s.seat.name); }).addTo(LAYER);
+      if (k === sel && SHOW.sitz && SHOW.schuss){
         const fp = [[s.seat.lat, s.seat.lon]].concat(s.seat.rays.map(r => destPoint(s.seat.lat, s.seat.lon, r[0], r[1])));
-        L.polygon(fp, {color:'#ffffff', weight:1.2, opacity:.75, dashArray:'3 4', fillColor:'#ffffff', fillOpacity:.07, interactive:false}).addTo(LAYER);
+        L.polygon(fp, {color:'#ffffff', weight: isSel ? 2 : 1.2, opacity: isSel ? .95 : .75, dashArray: isSel ? null : '3 4', fillColor:'#ffffff', fillOpacity: isSel ? .12 : .07, interactive:false}).addTo(LAYER);
       }
     });
     WECHSEL.filter(w => w.cam === k && SHOW.wechsel).forEach(w => {
@@ -1000,7 +1021,8 @@ function renderMap(c){
     L.marker([it.lat, it.lon], {icon: L.divIcon({className:'', html, iconSize:[0,0]}), interactive:false}).addTo(LAYER);
   });
   // Mondbahn: Richtung des Mondes je Stunde, als Bogen um die Kamera
-  const cmS = CAMS[sel], track = moonTrack(c.f.date, cmS.lat, cmS.lon).filter(p => p.alt > 0);
+  // Mondbahn um den gewählten Hochsitz (ohne Wahl: bester Sitz der Nacht, ohne Sitz: Kamera)
+  const ms = selSeat(c), cmS = ms ? {lat:ms.seat.lat, lon:ms.seat.lon} : CAMS[sel], track = moonTrack(c.f.date, cmS.lat, cmS.lon).filter(p => p.alt > 0);
   const mcol = css('--moon');
   if (track.length && SHOW.mond){
     const rM = Math.max(220, 210 * 156543.03 * Math.cos(cmS.lat*RAD) / Math.pow(2, MAP.getZoom()));
