@@ -33,6 +33,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system
 header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
 h1{font-size:22px;margin:0;letter-spacing:-.01em}
 .sub{color:var(--muted);font-size:13px}
+.hallo{font-size:15px;font-weight:600;color:var(--accent);margin:2px 0 3px}
 .ver{display:inline-block;margin-top:5px;font-size:11px;color:var(--muted);background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
 nav{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 16px}
 nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:999px;font:inherit;cursor:pointer}
@@ -199,8 +200,9 @@ table.st td.wrap{white-space:normal;min-width:140px}
 <header>
   <div>
     <h1 id="title">Revier Manager</h1>
+    <div class="hallo" id="hallo" hidden></div>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 20:08</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 29.12.2026 20:14</div>
   </div>
   <div style="min-width:200px" id="camBox">
     <label for="cam">Revierteil für die Prognose</label>
@@ -439,7 +441,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '29.12.2026 20:08';
+const VERSION = '29.12.2026 20:14';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 // „Gesamtes Revier“: alle Revierteile zusammen (Grundeinstellung); je Nacht zählt der Revierteil mit der besten Chance
@@ -2242,10 +2244,12 @@ function applyLoad(res){
   applyRevier();
   SHEET = (res.sightings || []).slice().sort((a, b) => (a.datum+a.uhrzeit < b.datum+b.uhrzeit ? -1 : 1));
   applyWild(res);
+  $('hallo').textContent = USER.name ? 'Hallo '+USER.name+', viel Erfolg bei der Jagd!' : '';
+  $('hallo').hidden = !USER.name;
 }
 function showLogin(msg){
   $('app').hidden = true; $('camBox').hidden = true; $('login').hidden = false;
-  $('loginMsg').textContent = msg || '';
+  $('loginMsg').textContent = msg || ''; $('hallo').hidden = true;
   $('subline').textContent = 'Revier-Code erforderlich';
   setTimeout(() => $('codeIn').focus(), 50);
 }
