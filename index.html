@@ -190,6 +190,9 @@ h3{font-size:14px;margin:14px 0 6px}
 .rvrot i{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#fff;color:#1e2a1f;font:700 18px/1 sans-serif;font-style:normal;box-shadow:0 1px 5px rgba(0,0,0,.5)}
 .rvlist tr{cursor:pointer}
 .rvlist tr.off td{color:var(--muted)}
+.rvlist tr.rvgrp td{background:var(--chip);cursor:pointer;user-select:none;padding:8px 6px}
+.rvlist tr.rvgrp:hover td{background:color-mix(in srgb, var(--accent) 12%, var(--chip))}
+.rvpfeil{display:inline-block;width:12px;color:var(--muted)}
 .rvlist tr.sel td{background:var(--chip)}
 .showctl{background:var(--card);color:var(--ink);border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.3);font-size:13px;max-width:220px}
 .showbtn{border:0;background:transparent;color:inherit;font:inherit;font-weight:600;padding:8px 12px;cursor:pointer}
@@ -230,7 +233,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
   </div>
   <div>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 30.12.2026 12:47</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 30.12.2026 13:09</div>
   </div>
 </header>
 <script>
@@ -241,7 +244,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
   let i = 0, a = 0;
   setInterval(() => {
     if (document.hidden) return;
-    const n = i % N + 1, img = new Image();
+    const n = (i + 1) % N, img = new Image();   // i = aktuelles Bild (0 … N-1), danach wieder von vorne
     img.onload = () => {
       const nxt = lay[a ^ 1];
       nxt.style.backgroundImage = 'url(' + img.src + ')';
@@ -519,7 +522,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '30.12.2026 12:47';
+const VERSION = '30.12.2026 13:09';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 // „Gesamtes Revier“: alle Revierteile zusammen (Grundeinstellung); je Nacht zählt der Revierteil mit der besten Chance
@@ -1411,6 +1414,7 @@ const RV_INFO = {
 };
 const RV_POI = {kirrung:['#c9853b','K'], suhle:['#8a6a4a','S'], salzlecke:['#e9e4d4','L']};
 const RV_ARTEN = ['Hochsitz', 'Kanzel', 'Leiter', 'Bock'];
+const RV_GRP = {sitz:'Hochsitze', kamera:'Wildkameras', wechsel:'Wechsel', kirrung:'Kirrungen', suhle:'Suhlen', salzlecke:'Salzlecken'};
 let RV = null, RV_SAVED = '', RVMAP = null, RVL = null, RV_SEL = null, RV_MODE = 'select', RV_P = null, RV_AREA = {}, RV_REF = {};
 const rvClone = o => JSON.parse(JSON.stringify(o));
 const rvCan = () => USER.rolle === 'admin' && !!DATA.revier;
@@ -1765,9 +1769,19 @@ function rvList(){
   const bn = id => (RV.bereiche.find(b => b.id === id) || {}).name || '–';
   const list = RV.items.slice().sort((a, b) => order.indexOf(a.typ) - order.indexOf(b.typ) || a.name.localeCompare(b.name, 'de', {numeric:true}));
   const camOk = id => RV.items.some(x => x.typ === 'kamera' && x.aktiv !== false && x.bereich === id);
-  $('rvList').innerHTML = list.map(it => '<tr data-id="'+esc(it.id)+'" class="'+(it.aktiv === false ? 'off' : '')+(RV_SEL && RV_SEL.id === it.id ? ' sel' : '')+'"><td>'+rvIcon(it.typ, 16, it.aktiv === false)+' '+esc(it.typ === 'sitz' ? it.art || 'Hochsitz' : RV_INFO[it.typ].lab)+'</td><td>'+esc(it.name)+(it.haupt ? ' <span class="note">(Prognose)</span>' : '')+'</td><td>'+esc(bn(it.bereich))+'</td><td>'+
-    (it.aktiv === false ? 'stillgelegt' : (it.typ === 'sitz' || it.typ === 'wechsel') && !camOk(it.bereich) ? '<span style="color:var(--mid)">Revierteil ohne Kamera</span>' : 'aktiv')+'</td></tr>').join('') ||
+  // je Art auf-/zuklappbar (gemerkt auf dem Gerät); die Gruppe mit der gewählten Einrichtung ist immer offen
+  const offen = store.get('rvOffen', []), selTyp = RV_SEL && (rvItem(RV_SEL.id) || {}).typ;
+  const kopf = typ => { const n = list.filter(x => x.typ === typ).length, auf = offen.includes(typ) || typ === selTyp;
+    return '<tr class="rvgrp" data-grp="'+typ+'"><td colspan="4"><span class="rvpfeil">'+(auf ? '▾' : '▸')+'</span> '+rvIcon(typ, 16, false)+' <b>'+RV_GRP[typ]+'</b> <span class="note">('+n+')</span></td></tr>'; };
+  const zu = it => !offen.includes(it.typ) && it.typ !== selTyp;
+  $('rvList').innerHTML = list.map((it, i) => (i === 0 || list[i - 1].typ !== it.typ ? kopf(it.typ) : '')+(zu(it) ? '' : '<tr data-id="'+esc(it.id)+'" class="'+(it.aktiv === false ? 'off' : '')+(RV_SEL && RV_SEL.id === it.id ? ' sel' : '')+'"><td>'+rvIcon(it.typ, 16, it.aktiv === false)+' '+esc(it.typ === 'sitz' ? it.art || 'Hochsitz' : RV_INFO[it.typ].lab)+'</td><td>'+esc(it.name)+(it.haupt ? ' <span class="note">(Prognose)</span>' : '')+'</td><td>'+esc(bn(it.bereich))+'</td><td>'+
+    (it.aktiv === false ? 'stillgelegt' : (it.typ === 'sitz' || it.typ === 'wechsel') && !camOk(it.bereich) ? '<span style="color:var(--mid)">Revierteil ohne Kamera</span>' : 'aktiv')+'</td></tr>')).join('') ||
     '<tr><td colspan="4" class="note">Noch nichts eingetragen.</td></tr>';
+  $('rvList').querySelectorAll('tr[data-grp]').forEach(tr => tr.onclick = () => {
+    const g = tr.dataset.grp, o = store.get('rvOffen', []);
+    if (g === selTyp && !o.includes(g)) RV_SEL = null;   // offen nur wegen Auswahl → Auswahl lösen, damit es zuklappt
+    store.set('rvOffen', o.includes(g) || g === selTyp ? o.filter(x => x !== g) : o.concat(g)); rvList();
+  });
   $('rvList').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => {
     const it = rvItem(tr.dataset.id); if (!it) return;
     RV_SEL = {id: it.id}; RV_MODE = 'select'; rvRender();
