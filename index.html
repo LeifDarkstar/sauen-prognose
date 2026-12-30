@@ -108,7 +108,13 @@ select,input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(
 @media (max-width:760px){.grid2{grid-template-columns:1fr}}
 .detail{margin:0}
 /* Linke Spalte so hoch wie die Karte und innen scrollbar (Handy: nur die Sitzliste) */
-@media (min-width:761px){.grid2{height:min(82vh,780px)}.detail{overflow-y:auto;overscroll-behavior:contain}}
+@media (min-width:761px){.grid2{height:min(82vh,780px)}.detail{overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
+  .detail > *{flex:0 0 auto}
+  /* nur die Sitzliste im grünen Kasten scrollt – Prognose, Zeiten und Wind bleiben oben stehen */
+  .detail > .ansitz{flex:1 1 0;min-height:200px}
+  .ansitz .ansitzIn{display:flex;flex-direction:column;align-self:stretch;min-height:0}
+  .ansitz .seatlist{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain}}
+.seatlist{position:relative}
 @media (max-width:760px){.seatlist{max-height:55vh;overflow-y:auto;overscroll-behavior:contain}}
 .nhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .nday{font-weight:600}
@@ -237,7 +243,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
   </div>
   <div>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 30.12.2026 16:26</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 30.12.2026 16:38</div>
   </div>
 </header>
 <script>
@@ -529,7 +535,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '30.12.2026 16:26';
+const VERSION = '30.12.2026 16:38';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 // „Gesamtes Revier“: alle Revierteile zusammen (Grundeinstellung); je Nacht zählt der Revierteil mit der besten Chance
@@ -1268,7 +1274,13 @@ function moonHint(c, seat){
 // gewählter Hochsitz (Antippen in der Liste oder auf der Karte) – bleibt gespeichert; sonst der beste Sitz der Nacht
 let SEAT_SEL = store.get('seat', '');
 function selSeat(c){ const l = c.a.seats || []; return l.find(s => s.seat.name === SEAT_SEL) || l.find(s => s.seat === c.a.seat) || null; }
-function pickSeat(name){ SEAT_SEL = name; store.set('seat', name); render(); }
+function pickSeat(name){ SEAT_SEL = name; store.set('seat', name); render(); showSeat(); }
+// gewählten Sitz in der Sitzliste rechts sichtbar machen (scrollt nur die Liste, nicht die Seite)
+function showSeat(){
+  const sl = document.querySelector('#detail .seatlist'), el = sl && sl.querySelector('.seat.sel');
+  if (!el) return;
+  if (el.offsetTop < sl.scrollTop || el.offsetTop + el.offsetHeight > sl.scrollTop + sl.clientHeight) sl.scrollTop = el.offsetTop - 4;
+}
 function ansitzHtml(c){
   const a = c.a, v = VERD[a.k], col = v.color(), w = a.w || ansitzWin(c.f);
   if (a.none) return '<div class="ansitz card warn note">In diesem Revierteil ist kein Hochsitz aktiv. Unter „Revier“ einen Sitz setzen, dann gibt es hier den Ansitz-Wind.</div>';
@@ -1284,7 +1296,7 @@ function ansitzHtml(c){
   const head = a.k === 'bad' ? (MORGEN() ? 'Kein Sitz hat an diesem Morgen guten Wind' : 'Kein Sitz hat heute guten Wind') : !a.tie ? 'Am besten: '+esc(a.seat.name)
     : (a.k === 'calm' ? 'Windstill – kein Sitz hebt sich ab' : 'Mehrere Sitze gleich gut')+'</div><div class="note">Wähle nach Erfahrung, Mond oder Jagdzeit.';
   return '<div class="ansitz" style="background:color-mix(in srgb, '+col+' 12%, transparent);border:1px solid color-mix(in srgb, '+col+' 45%, transparent)">'+
-    '<div style="flex:1"><div class="big" style="color:'+col+'">Ansitz-Wind: '+head+'</div>'+
+    '<div class="ansitzIn" style="flex:1"><div class="big" style="color:'+col+'">Ansitz-Wind: '+head+'</div>'+
     '<div class="note" style="margin-bottom:6px">Beurteilt wird '+(w.nacht ? 'das beste Fenster' : MORGEN() ? 'der Morgen' : 'die Abenddämmerung')+' ('+w.tFrom+'–'+w.tTo+' Uhr'+(w.nacht ? '' : ', eingerahmte Stunden')+'). Sitz antippen: Mondbahn und Schussfeld auf der Karte.</div><div class="seatlist">'+rows+'</div></div></div>';
 }
 
