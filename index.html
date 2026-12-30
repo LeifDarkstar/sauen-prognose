@@ -202,6 +202,7 @@ h3{font-size:14px;margin:14px 0 6px}
 /* Wildarten, Strecke */
 .jz{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 9px;font-size:12px;margin:2px 4px 2px 0;border:1px solid var(--line)}
 .jz i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.jz.zu{color:var(--bad);border-color:var(--bad);font-weight:600}
 #stFilter{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
 .stsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
 .stsum>div{background:var(--chip);border-radius:10px;padding:8px 10px;font-size:13px}
@@ -229,7 +230,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
   </div>
   <div>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 30.12.2026 12:23</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 30.12.2026 12:41</div>
   </div>
 </header>
 <script>
@@ -518,7 +519,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '30.12.2026 12:23';
+const VERSION = '30.12.2026 12:41';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 // „Gesamtes Revier“: alle Revierteile zusammen (Grundeinstellung); je Nacht zählt der Revierteil mit der besten Chance
@@ -1819,7 +1820,7 @@ let WILD = store.get('wild', SW), STRECKE = [], WILDARTEN = WILD_START, PLAN = [
 const wildOf = s => s.wildart || SW;
 const wildAktiv = () => WILDARTEN.filter(w => w.aktiv !== false);
 const wildKlassen = w => (WILDARTEN.find(x => x.name === w) || {}).klassen || [];
-const JZCOL = {offen:'--good', ganz:'--good', zu:'--muted', '?':'--mid'};
+const JZCOL = {offen:'--good', ganz:'--good', zu:'--bad', '?':'--mid'};   // Schonzeit rot, damit sie sofort auffällt
 const JZLAB = {offen:'offen', ganz:'ganzjährig', zu:'Schonzeit', '?':'unbekannt'};
 const FALLWILD = 'Fallwild/Verkehr';
 const isAdmin = () => USER.rolle === 'admin';
@@ -1859,7 +1860,7 @@ function jzChips(w, list){
   // gleiche Jagdzeit für alle Klassen: ein Knopf für die ganze Wildart
   const one = list.every(x => x.k === list[0].k && x.text === list[0].text);
   return (one ? [Object.assign({}, list[0], {klasse:w})] : list).map(x =>
-    '<span class="jz" title="'+esc(x.text)+'"><i style="background:var('+JZCOL[x.k]+')"></i>'+esc(x.klasse || w)+': '+JZLAB[x.k]+'</span>').join('');
+    '<span class="jz'+(x.k === 'zu' ? ' zu' : '')+'" title="'+esc(x.text)+'"><i style="background:var('+JZCOL[x.k]+')"></i>'+esc(x.klasse || w)+': '+JZLAB[x.k]+'</span>').join('');
 }
 function nightLevel(c){
   if (WILD === SW) return level(c.s.p);
@@ -1893,7 +1894,7 @@ function wildHead(c, cam){
     '<div style="margin-bottom:8px">'+jzChips(WILD, j.list)+'</div>';
 }
 function wildStripNote(list, top){
-  return 'Balken = Jagdzeit ('+esc(WILD)+': grün offen, grau Schonzeit) · Punkt = Ansitz-Wind in der Abenddämmerung. '+
+  return 'Balken = Jagdzeit ('+esc(WILD)+': grün offen, rot Schonzeit) · Punkt = Ansitz-Wind in der Abenddämmerung. '+
     (top ? '<b>★ Beste Nacht: '+(top.i === 0 ? 'heute' : dayLabel(top))+' am Sitz '+esc(top.a.seat.name)+'</b> – Jagdzeit offen und Wind passt.'
          : 'In den nächsten 7 Nächten passen Jagdzeit und Wind nie zusammen.');
 }
