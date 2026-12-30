@@ -196,6 +196,10 @@ h3{font-size:14px;margin:14px 0 6px}
 .strow td{vertical-align:top}
 table.st td,table.st th{white-space:nowrap}
 table.st td.wrap{white-space:normal;min-width:140px}
+.prt td{vertical-align:top}.prt td:last-child{word-break:break-word}.prt details{margin-top:2px}.prt summary{cursor:pointer;color:var(--muted);font-size:12px}
+.prt .diff{font-size:12px;white-space:pre-wrap;word-break:break-word;margin:4px 0 0;color:var(--ink)}
+.pkrow{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.pkrow .acts{display:flex;gap:6px;flex-wrap:wrap}
 @media (max-width:520px){.hbar span:first-child{width:105px}.hbar b{width:88px}.pct{font-size:38px}.mapcard{min-height:340px}}
 </style>
 </head>
@@ -206,7 +210,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
     <h1 id="title">Revier Manager</h1>
     <div class="hallo" id="hallo" hidden></div>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 30.12.2026 09:10</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 30.12.2026 10:33</div>
   </div>
 </header>
 
@@ -224,7 +228,8 @@ table.st td.wrap{white-space:normal;min-width:140px}
   <button data-tab="add" id="tabAdd">Eintragen</button>
   <button data-tab="strecke">Strecke</button>
   <span class="navright"><button data-tab="stats">Auswertung</button>
-  <button data-tab="how">So rechnet das Tool</button></span>
+  <button data-tab="how">So rechnet das Tool</button>
+  <button data-tab="admin" id="tabAdmin" hidden>Verwaltung</button></span>
 </nav>
 
 <section class="panel on" id="prog">
@@ -318,7 +323,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
     <div style="overflow-x:auto"><table><thead><tr><th>Datum</th><th>Uhrzeit</th><th>Wildart</th><th>Stück</th><th>Ort</th><th>Erlegt</th><th>Von</th><th></th></tr></thead><tbody id="fList"></tbody></table></div>
     <div id="fMore" style="margin-top:8px"></div>
     <p class="note">Alle Einträge stehen dauerhaft in der Google-Tabelle des Reviers. Mit „ändern“ lädst du einen Eintrag oben ins Formular.
-    Eigene Einträge kann jeder ändern, Einträge mit Abschuss und fremde Einträge nur der Admin.</p>
+    Eigene Einträge kann jeder ändern, Einträge mit Abschuss und fremde Einträge nur der Admin. Gelöschtes kommt in den Papierkorb, der Admin kann es wiederherstellen.</p>
   </div>
   <div class="card note"><span id="whoami"></span> Dein Code ist auf diesem Gerät gespeichert. <button class="btn ghost" id="logout" style="margin-left:8px">Abmelden</button></div>
 </section>
@@ -374,7 +379,41 @@ table.st td.wrap{white-space:normal;min-width:140px}
   <div class="card" style="margin-top:12px">
     <h3 style="margin-top:0">Alle Einrichtungen</h3>
     <div style="overflow-x:auto"><table class="rvlist"><thead><tr><th>Art</th><th>Name</th><th>Revierteil</th><th>Status</th></tr></thead><tbody id="rvList"></tbody></table></div>
-    <p class="note">Stillgelegte Einrichtungen sind ausgeblendet, alte Einträge behalten aber ihren Ort. Richtig löschen geht nur bei Einrichtungen ohne Einträge.</p>
+    <p class="note">Stillgelegte Einrichtungen sind ausgeblendet, alte Einträge behalten aber ihren Ort. Löschen geht nur bei Einrichtungen ohne Einträge – sie kommen dann in den Papierkorb (Verwaltung) und lassen sich wiederherstellen.</p>
+  </div>
+  <div class="card" id="rvHistCard" hidden>
+    <h3 style="margin-top:0">Frühere Stände</h3>
+    <p class="note">Bei jedem Speichern hebt das Tool den vorigen Stand auf (die letzten 50). „Laden“ zeigt einen Stand oben auf der Karte – übernommen wird er erst mit „Speichern“, „Änderungen verwerfen“ holt den jetzigen zurück.</p>
+    <button class="btn ghost" id="rvHistBtn">Frühere Stände anzeigen</button>
+    <div id="rvHist"></div>
+  </div>
+</section>
+
+<section class="panel" id="admin">
+  <div class="card">
+    <h2>Sicherung</h2>
+    <p class="note">Jede Nacht gegen 3 Uhr legt Google automatisch eine Kopie der ganzen Tabelle in deinem Google Drive an (die letzten 30 bleiben).
+    Vor größeren Umbauten kannst du hier zusätzlich sofort sichern – solche Sicherungen mit Namen bleiben, bis du sie in Drive löschst.</p>
+    <div class="row"><div style="flex:2"><label for="sichName">Name (optional)</label><input id="sichName" maxlength="60" placeholder="z. B. vor Umbau Revierteil 2"></div>
+      <div style="flex:0 0 auto"><button class="btn" id="sichBtn">Jetzt sichern</button></div></div>
+    <p class="note" id="sichMsg"></p>
+    <div id="sichList"></div>
+  </div>
+  <div class="card">
+    <h2>Papierkorb</h2>
+    <p class="note" id="pkHint">Gelöschte Einträge, Stücke und Revier-Einrichtungen. Sie zählen nirgends mehr mit (Prognose, Strecke, Abschussplan), lassen sich aber wiederherstellen.</p>
+    <div id="pkBody"></div>
+  </div>
+  <div class="card">
+    <h2>Protokoll</h2>
+    <p class="note" id="prHint">Wer hat wann was eingetragen, geändert oder gelöscht – neueste zuerst.</p>
+    <div class="row" style="margin-bottom:8px">
+      <div style="max-width:180px"><label for="prVon">Nutzer</label><select id="prVon"></select></div>
+      <div style="max-width:200px"><label for="prBlatt">Bereich</label><select id="prBlatt"></select></div>
+      <div style="max-width:240px"><label for="prQ">Suchen</label><input id="prQ" type="search" placeholder="z. B. Papierkorb, 12.2026"></div>
+    </div>
+    <div style="overflow-x:auto"><table class="prt"><thead><tr><th>Wann · Wer · Was</th><th>Betrifft</th></tr></thead><tbody id="prList"></tbody></table></div>
+    <div id="prMore" style="margin-top:8px"></div>
   </div>
 </section>
 
@@ -442,7 +481,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '30.12.2026 09:10';
+const VERSION = '30.12.2026 10:33';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 // „Gesamtes Revier“: alle Revierteile zusammen (Grundeinstellung); je Nacht zählt der Revierteil mit der besten Chance
@@ -684,6 +723,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   if (b.dataset.tab === 'prog' && MAP) setTimeout(() => MAP.invalidateSize(), 50);
   if (b.dataset.tab === 'revier') rvOpen();
   if (b.dataset.tab === 'strecke') stRender();
+  if (b.dataset.tab === 'admin') adminOpen();
 });
 
 /* ---------- Sichtungen ---------- */
@@ -1643,7 +1683,7 @@ function rvPanel(){
   });
   $('rvAktiv').onclick = () => { if (it.aktiv === false) it.aktiv = true; else it.aktiv = false; rvChanged(); };
   $('rvDel').onclick = () => {
-    if (!confirm(RV_INFO[it.typ].lab+' „'+it.name+'“ löschen? (Wird erst mit „Speichern“ endgültig.)')) return;
+    if (!confirm(RV_INFO[it.typ].lab+' „'+it.name+'“ löschen?\n\nMit „Speichern“ kommt es in den Papierkorb (Verwaltung) und lässt sich von dort wiederherstellen.')) return;
     RV.items = RV.items.filter(x => x !== it);
     RV.items.forEach(x => { if (x.sicht) delete x.sicht[it.id]; });
     RV_SEL = null; rvChanged();
@@ -1727,6 +1767,7 @@ $('rvSave').onclick = async () => {
     applyRevier(); buildNights(); render(); renderAdd(); rvRender();
     if (Object.keys(CAMS).some(k => !WX[k])) loadWeather();   // neuer Revierteil: Wetter dafür holen
     $('rvMsg').textContent = 'Gespeichert ✓ Prognose und Wind-Regel rechnen jetzt mit dem neuen Stand.';
+    rvHistRefresh();
   } catch (e) {
     $('rvMsg').textContent = 'Nicht gespeichert: '+(e.message === 'Failed to fetch' ? 'keine Verbindung' : e.message)+'. Bitte nochmal versuchen.';
     rvStatus();
@@ -2056,7 +2097,7 @@ function stEditRender(){
   $('seCancel').onclick = () => { ST_EDIT = null; stEditRender(); };
   $('seSave').onclick = stEditSave;
   if ($('seDel')) $('seDel').onclick = async () => {
-    if (!confirm('Dieses Stück wirklich aus der Strecke löschen?'+(linked ? '\n\nEs gehört zu einer Sichtung – dort zählt es dann nicht mehr als erlegt.' : ''))) return;
+    if (!confirm('Dieses Stück aus der Strecke löschen?'+(linked ? '\n\nEs gehört zu einer Sichtung – dort zählt es dann nicht mehr als erlegt.' : '')+'\n\nEs kommt in den Papierkorb (Verwaltung) und lässt sich von dort wiederherstellen.')) return;
     try { const r = await api({action:'streckeDelete', id: x.id}); if (!r.ok) throw new Error(r.error); ST_EDIT = null; await reloadSheet(); stRender(); }
     catch (e) { $('seMsg').textContent = 'Nicht gelöscht: '+e.message; }
   };
@@ -2174,6 +2215,196 @@ $('stPrint').onclick = () => {
   w.document.close();
 };
 
+/* ---------- Verwaltung (nur admin): Sicherung, Papierkorb, Protokoll – im Revier zusätzlich „Frühere Stände“ ----------
+   Die Rechte prüft das Google-Skript; hier wird nur angezeigt. */
+let PK = null, PROTO = [], PROTO_N = 100, SICH = null, RVH = null;
+const zeitTxt = z => z ? z.slice(8, 10)+'.'+z.slice(5, 7)+'.'+z.slice(0, 4)+' '+z.slice(11, 16) : '';
+const fehlerTxt = e => e.message === 'Failed to fetch' ? 'keine Verbindung' : e.message === 'not_allowed' ? 'nur für Admins' : e.message;
+
+// nach jedem Laden: Menüpunkt „Verwaltung“ und „Frühere Stände“ nur für admin
+function adminApply(){
+  const a = isAdmin();
+  $('tabAdmin').hidden = !a;
+  $('rvHistCard').hidden = !a;
+  if (!a && $('admin').classList.contains('on')) document.querySelector('nav button[data-tab="prog"]').click();
+}
+function adminOpen(){
+  if (!isAdmin()) return;
+  sichLaden(); pkLaden(); prLaden();
+}
+
+/* ---------- Sicherung ---------- */
+async function sichLaden(){
+  try {
+    const r = await api({action:'sicherungen'});
+    if (!r.ok) throw new Error(r.error);
+    SICH = r; sichRender();
+  } catch (e) { $('sichList').innerHTML = '<p class="note">Liste der Sicherungen nicht geladen: '+esc(fehlerTxt(e))+'</p>'; }
+}
+function sichRender(){
+  const list = SICH.sicherungen || [], alle = $('sichList').dataset.alle === '1', zeig = alle ? list : list.slice(0, 8);
+  $('sichList').innerHTML = '<h3>Vorhandene Sicherungen <span class="note">(Google-Drive-Ordner „'+esc(SICH.ordner)+'“)</span></h3>'+
+    (list.length ? '<div style="overflow-x:auto"><table><thead><tr><th>Wann</th><th>Name</th><th></th></tr></thead><tbody>'+
+      zeig.map(s => '<tr><td>'+esc(zeitTxt(s.datum))+'</td><td>'+esc(s.auto ? 'automatisch' : s.name.replace(/^.* – Sicherung \S+ \S+ – /, ''))+'</td>'+
+        '<td><a href="'+esc(s.url)+'" target="_blank" rel="noopener">öffnen</a></td></tr>').join('')+'</tbody></table></div>'+
+      (list.length > zeig.length ? '<button class="btn ghost" id="sichAlle" style="margin-top:6px">Alle '+list.length+' anzeigen</button>' : '')
+      : '<p class="note">Noch keine Sicherung. Leif muss dafür einmal „sicherungEinrichten“ im Google-Skript ausführen.</p>')+
+    '<p class="note">Öffnen klappt nur mit dem Google-Konto, dem die Tabelle gehört. Zurückholen: Sicherung öffnen, die gewünschten Zeilen kopieren und in die echte Tabelle einfügen – '+
+    'oder in der echten Tabelle „Datei → Versionsverlauf“ nutzen.</p>';
+  if ($('sichAlle')) $('sichAlle').onclick = () => { $('sichList').dataset.alle = '1'; sichRender(); };
+}
+$('sichBtn').onclick = async () => {
+  const name = $('sichName').value.trim();
+  $('sichBtn').disabled = true; $('sichMsg').textContent = 'Sichere … (dauert ein paar Sekunden)';
+  try {
+    const r = await api({action:'sichern', name});
+    if (!r.ok) throw new Error(r.error);
+    $('sichMsg').textContent = 'Gesichert ✓ „'+r.sicherung.name+'“';
+    $('sichName').value = '';
+    sichLaden(); prLaden();
+  } catch (e) {
+    $('sichMsg').textContent = 'Nicht gesichert: '+fehlerTxt(e)+(/Drive|Berechtigung|permission/i.test(e.message) ? ' – Leif muss im Google-Skript einmal „sicherungEinrichten“ ausführen.' : '');
+  }
+  $('sichBtn').disabled = false;
+};
+
+/* ---------- Papierkorb ---------- */
+async function pkLaden(){
+  try {
+    const r = await api({action:'papierkorb'});
+    if (!r.ok) throw new Error(r.error);
+    PK = r; pkRender();
+  } catch (e) { $('pkBody').innerHTML = '<p class="note">Papierkorb nicht geladen: '+esc(fehlerTxt(e))+'</p>'; }
+}
+function pkSicht(s){
+  const was = s.typ === 'Kamera aus' ? 'Kamera aus bis '+dmy(s.bisDatum)+' '+s.bisUhrzeit : s.stueck+' Stück '+(s.wildart || SW)+(s.erlegt ? ', davon '+s.erlegt+' erlegt' : '');
+  return '<b>'+esc(dmy(s.datum)+' '+s.uhrzeit)+'</b> · '+esc(was)+' · '+esc(s.ort)+(s.notiz ? '<br><span class="note">'+esc(s.notiz)+'</span>' : '')+
+    (s.stuecke ? '<br><span class="note">mit '+s.stuecke+' Stück aus der Strecke (kommen mit zurück)</span>' : '')+'<br><span class="note">eingetragen von '+esc(s.von)+'</span>';
+}
+function pkStueck(x){
+  return '<b>'+esc(dmy(x.datum))+'</b> · '+esc(x.wildart)+(x.klasse ? ' '+esc(x.klasse) : '')+' · '+esc(x.abgang)+(x.ort ? ' · '+esc(x.ort) : '')+
+    (x.schuetze ? '<br><span class="note">Schütze '+esc(x.schuetze)+'</span>' : '');
+}
+function pkRv(it){
+  const b = ((DATA.revier || {}).bereiche || []).find(x => x.id === it.bereich);
+  return '<b>'+esc((RV_INFO[it.typ] || {}).lab || it.typ)+' „'+esc(it.name)+'“</b>'+(b ? ' · '+esc(b.name) : '');
+}
+function pkRender(){
+  const P = PK.papierkorb, n = P.sichtungen.length + P.strecke.length + P.revier.length;
+  $('pkHint').textContent = 'Gelöschte Einträge, Stücke und Revier-Einrichtungen. Sie zählen nirgends mehr mit (Prognose, Strecke, Abschussplan), lassen sich aber wiederherstellen. '+
+    'Nach '+PK.tage+' Tagen werden sie automatisch endgültig gelöscht.';
+  const zeile = (art, id, html, x) => '<div class="pkrow"><div>'+html+'<br><span class="note">gelöscht am '+esc(zeitTxt(x.geloescht))+' von '+esc(String(x.geloeschtVon || '').replace(' (mit Sichtung)', ''))+'</span></div>'+
+    '<div class="acts"><button class="btn ghost" data-pkback="'+art+'|'+esc(id)+'">Wiederherstellen</button>'+
+    '<button class="btn ghost" data-pkweg="'+art+'|'+esc(id)+'" style="color:var(--bad)">Endgültig löschen</button></div></div>';
+  const teil = (titel, list, art, fn) => list.length ? '<h3>'+titel+' ('+list.length+')</h3>'+list.map(x => zeile(art, x.id, fn(x), x)).join('') : '';
+  $('pkBody').innerHTML = n ? teil('Einträge', P.sichtungen, 'sichtung', pkSicht) + teil('Strecke', P.strecke, 'strecke', pkStueck) + teil('Revier', P.revier, 'revier', pkRv) +
+      '<div class="row" style="margin-top:12px"><div style="flex:0 0 auto"><button class="btn ghost" id="pkLeeren" style="color:var(--bad)">Papierkorb leeren</button></div><div class="note" id="pkMsg" style="flex:3"></div></div>'
+    : '<p class="note">Der Papierkorb ist leer.</p><p class="note" id="pkMsg"></p>';
+  document.querySelectorAll('[data-pkback]').forEach(b => b.onclick = () => pkAktion('restore', b.dataset.pkback.split('|'), b));
+  document.querySelectorAll('[data-pkweg]').forEach(b => b.onclick = () => pkAktion('purge', b.dataset.pkweg.split('|'), b));
+  if ($('pkLeeren')) $('pkLeeren').onclick = async () => {
+    if (!confirm('Alle '+n+' Einträge im Papierkorb endgültig löschen?\n\nDas lässt sich im Tool nicht rückgängig machen – nur noch über eine Sicherung.')) return;
+    if (!confirm('Wirklich alles endgültig löschen?')) return;
+    $('pkLeeren').disabled = true;
+    try { const r = await api({action:'purge', alle:true}); if (!r.ok) throw new Error(r.error); await pkLaden(); prLaden(); $('pkMsg').textContent = 'Papierkorb geleert ✓'; }
+    catch (e) { $('pkMsg').textContent = 'Nicht geleert: '+fehlerTxt(e); $('pkLeeren').disabled = false; }
+  };
+}
+async function pkAktion(action, [art, id], btn){
+  if (action === 'purge' && !confirm('Endgültig löschen? Das lässt sich im Tool nicht rückgängig machen – nur noch über eine Sicherung.')) return;
+  if (action === 'restore' && art === 'revier' && rvDirty()){
+    alert('Im Bereich „Revier“ gibt es ungespeicherte Änderungen. Bitte dort erst speichern oder verwerfen, dann wiederherstellen.');
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const r = await api({action, art, id});
+    if (!r.ok) throw new Error(r.error);
+    if (action === 'restore') await reloadSheet();
+    await pkLaden(); prLaden();
+    $('pkMsg').textContent = action === 'restore' ? 'Wiederhergestellt ✓ – zählt wieder überall mit.' : 'Endgültig gelöscht.';
+  } catch (e) { $('pkMsg').textContent = (action === 'restore' ? 'Nicht wiederhergestellt: ' : 'Nicht gelöscht: ')+fehlerTxt(e); btn.disabled = false; }
+}
+
+/* ---------- Protokoll ---------- */
+async function prLaden(){
+  try {
+    const r = await api({action:'protokoll'});
+    if (!r.ok) throw new Error(r.error);
+    PROTO = r.protokoll || [];
+    $('prHint').textContent = 'Wer hat wann was eingetragen, geändert oder gelöscht – neueste zuerst. Einträge älter als '+Math.round(r.tage / 365)+' Jahr werden automatisch entfernt.';
+    prRender();
+  } catch (e) { $('prList').innerHTML = '<tr><td colspan="2" class="note">Protokoll nicht geladen: '+esc(fehlerTxt(e))+'</td></tr>'; }
+}
+const PR_BLATT = {Sichtungen:'Einträge', Strecke:'Strecke', Revier:'Revier', Wildarten:'Wildarten', Abschussplan:'Abschussplan', Papierkorb:'Papierkorb', Drive:'Sicherung', Konfig:'Rechendaten'};
+// „vorher → nachher“ lesbar: bei Objekten nur die geänderten Felder
+function prDiff(alt, neu){
+  const p = v => { try { return v ? JSON.parse(v) : null; } catch (e) { return v; } };
+  const a = p(alt), b = p(neu), txt = v => Array.isArray(v) ? v.join(', ') : typeof v === 'object' && v ? JSON.stringify(v) : String(v == null ? '' : v);
+  if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)){
+    const keys = [...new Set(Object.keys(a).concat(Object.keys(b)))].filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+    return keys.length ? keys.map(k => k+': '+txt(a[k])+' → '+txt(b[k])).join('\n') : 'keine Änderung';
+  }
+  const one = (lab, v) => v == null ? '' : lab+'\n'+(typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).map(k => '  '+k+': '+txt(v[k])).join('\n') : Array.isArray(v) ? v.map(x => '  '+x).join('\n') : '  '+v);
+  return [one('vorher:', a), one('nachher:', b)].filter(Boolean).join('\n');
+}
+function prRender(){
+  const sel = (id, werte, lab) => { const keep = $(id).value; $(id).innerHTML = '<option value="">alle</option>'+werte.map(w => '<option value="'+esc(w)+'"'+(w === keep ? ' selected' : '')+'>'+esc(lab ? lab(w) : w)+'</option>').join(''); };
+  sel('prVon', [...new Set(PROTO.map(x => x.von))].sort());
+  sel('prBlatt', [...new Set(PROTO.map(x => x.blatt))].sort(), w => PR_BLATT[w] || w);
+  const v = $('prVon').value, bl = $('prBlatt').value, q = $('prQ').value.trim().toLowerCase();
+  const hit = PROTO.filter(x => (!v || x.von === v) && (!bl || x.blatt === bl) &&
+    (!q || [zeitTxt(x.zeit), x.von, x.aktion, PR_BLATT[x.blatt] || x.blatt, x.objekt, x.alt, x.neu].join(' ').toLowerCase().includes(q)));
+  $('prList').innerHTML = hit.length ? hit.slice(0, PROTO_N).map(x => '<tr><td style="width:38%"><span style="white-space:nowrap">'+esc(zeitTxt(x.zeit))+'</span> · '+esc(x.von)+
+      '<br><b>'+esc(x.aktion)+'</b> <span class="note">('+esc(PR_BLATT[x.blatt] || x.blatt)+')</span></td>'+
+      '<td>'+esc(x.objekt)+(x.alt || x.neu ? '<details><summary>Details</summary><div class="diff">'+esc(prDiff(x.alt, x.neu))+'</div></details>' : '')+'</td></tr>').join('')
+    : '<tr><td colspan="2" class="note">'+(PROTO.length ? 'Nichts gefunden.' : 'Noch keine Einträge im Protokoll.')+'</td></tr>';
+  $('prMore').innerHTML = hit.length > PROTO_N ? '<button class="btn ghost" id="prMehr">Weitere anzeigen ('+PROTO_N+' von '+hit.length+')</button>' : '';
+  if ($('prMehr')) $('prMehr').onclick = () => { PROTO_N += 200; prRender(); };
+}
+['prVon', 'prBlatt'].forEach(id => $(id).onchange = () => { PROTO_N = 100; prRender(); });
+$('prQ').oninput = () => { PROTO_N = 100; prRender(); };
+
+/* ---------- Revier: frühere Stände ---------- */
+$('rvHistBtn').onclick = () => { $('rvHistBtn').hidden = true; rvHistLaden(); };
+function rvHistRefresh(){ if (RVH) rvHistLaden(); }
+async function rvHistLaden(){
+  $('rvHist').innerHTML = '<p class="note">Lade …</p>';
+  try {
+    const r = await api({action:'revierVerlauf'});
+    if (!r.ok) throw new Error(r.error);
+    RVH = r.verlauf || [];
+    $('rvHist').innerHTML = RVH.length ? '<div style="overflow-x:auto"><table><thead><tr><th>Gültig bis</th><th>Dann geändert von</th><th>Einrichtungen</th><th></th></tr></thead><tbody>'+
+        RVH.map(x => '<tr><td>'+esc(zeitTxt(x.bis))+'</td><td>'+esc(x.von)+'</td><td>'+x.n+'</td><td><button class="btn ghost" data-rvh="'+esc(x.id)+'">Laden</button></td></tr>').join('')+'</tbody></table></div>'
+      : '<p class="note">Noch keine früheren Stände – der erste entsteht beim nächsten Speichern.</p>';
+    document.querySelectorAll('[data-rvh]').forEach(b => b.onclick = () => rvHistLoad(RVH.find(x => x.id === b.dataset.rvh), b));
+  } catch (e) { $('rvHist').innerHTML = '<p class="note">Nicht geladen: '+esc(fehlerTxt(e))+'</p>'; }
+}
+async function rvHistLoad(h, btn){
+  if (!h || !RV) return;
+  if (rvDirty() && !confirm('Deine ungespeicherten Änderungen im Revier gehen dabei verloren. Trotzdem laden?')) return;
+  btn.disabled = true;
+  try {
+    const r = await api({action:'revierStand', id:h.id});
+    if (!r.ok) throw new Error(r.error);
+    const jetzt = {}, frueher = {};
+    DATA.revier.items.forEach(x => jetzt[x.id] = x); r.revier.items.forEach(x => frueher[x.id] = x);
+    const zurueck = r.revier.items.filter(x => !jetzt[x.id]).map(x => x.name), weg = DATA.revier.items.filter(x => !frueher[x.id]).map(x => x.name);
+    const anders = r.revier.items.filter(x => jetzt[x.id] && JSON.stringify(jetzt[x.id]) !== JSON.stringify(x)).map(x => x.name);
+    RV = rvClone(r.revier); RV_SEL = null; RV_MODE = 'select'; rvRender();
+    const p = [];
+    if (zurueck.length) p.push('kommt wieder: '+zurueck.join(', '));
+    if (weg.length) p.push('fällt weg (in den Papierkorb): '+weg.join(', '));
+    if (anders.length) p.push('anders: '+anders.join(', '));
+    if (JSON.stringify(r.revier.grenze) !== JSON.stringify(DATA.revier.grenze)) p.push('andere Grenze');
+    if (JSON.stringify(r.revier.bereiche) !== JSON.stringify(DATA.revier.bereiche)) p.push('andere Revierteile');
+    $('rvMsg').textContent = 'Stand bis '+zeitTxt(h.bis)+' geladen – noch NICHT gespeichert. '+(p.length ? 'Unterschied zu jetzt: '+p.join(' · ')+'. ' : 'Gleich wie jetzt. ')+
+      '„Speichern“ übernimmt ihn, „Änderungen verwerfen“ holt den jetzigen Stand zurück.';
+    $('revier').scrollIntoView({behavior:'smooth', block:'start'});
+  } catch (e) { alert('Stand nicht geladen: '+fehlerTxt(e)); }
+  btn.disabled = false;
+}
+
 
 /* ---------- Datenbank ---------- */
 function deviceId(){
@@ -2195,13 +2426,32 @@ async function mockApi(body){
   if (!user) return {ok:false, error:'wrong_code'};
   const admin = user.rolle === 'admin', no = {ok:false, error:'not_allowed'};
   if ((body.action === 'add' || body.action === 'delete') && user.rolle === 'ansehen') return no;
-  if (['revier', 'strecke', 'streckeDelete', 'wildarten', 'plan'].includes(body.action) && !admin) return no;
-  if (body.action === 'revier'){ store.set('mockRevier', body.revier); return {ok:true, revier:body.revier}; }
-  const adds = store.get('mockAdds', []), dels = store.get('mockDels', []), M = store.get('mockStrecke', null);
+  if (['revier', 'strecke', 'streckeDelete', 'wildarten', 'plan', 'papierkorb', 'restore', 'purge', 'protokoll', 'sichern', 'sicherungen', 'revierVerlauf', 'revierStand'].includes(body.action) && !admin) return no;
+  const adds = store.get('mockAdds', []), DEL = store.get('mockDel', {}), M = store.get('mockStrecke', null);
   const [config, base, sbase] = await Promise.all([fetch('config.json').then(r => r.json()), fetch('sightings.json').then(r => r.json()),
     fetch('strecke.json').then(r => r.ok ? r.json() : []).catch(() => [])]);
   const edits = store.get('mockEdits', {});
-  const list = base.map((s, i) => ({...s, id:'x'+i, wildart: s.typ === 'Kamera aus' ? '' : s.wildart || SW})).concat(adds).filter(s => !dels.includes(s.id)).map(s => edits[s.id] || s);
+  // wie im Skript: Gelöschtes bleibt (Papierkorb), zählt aber nirgends mit
+  const all = base.map((s, i) => ({...s, id:'x'+i, wildart: s.typ === 'Kamera aus' ? '' : s.wildart || SW})).concat(adds).map(s => edits[s.id] || s).filter(s => !store.get('mockGone', []).includes(s.id));
+  const list = all.filter(s => !DEL[s.id]);
+  const now = () => new Date().toLocaleString('sv-SE').slice(0, 19);
+  const log = (aktion, blatt, objekt, alt, neu) => { const l = store.get('mockLog', []);
+    l.push({zeit:now(), von:user.name, aktion, blatt, objekt, id:'', alt: alt ? JSON.stringify(alt) : '', neu: neu ? JSON.stringify(neu) : ''}); store.set('mockLog', l.slice(-1500)); };
+  const sTxt = s => s.datum+' '+s.uhrzeit+' · '+(s.typ === 'Kamera aus' ? 'Kamera aus' : s.wildart+' '+s.stueck+' Stück')+' · '+s.ort;
+  const rvNow = () => store.get('mockRevier', null) || config.revier;
+  const rvTrash = store.get('mockRvTrash', []), rvHist = store.get('mockRvHist', []);
+  const rvWrite = (rv, aktion) => {
+    const alt = rvNow(), ids = new Set(rv.items.map(x => x.id)), weg = alt.items.filter(x => !ids.has(x.id));
+    const trash = rvTrash.filter(x => !ids.has(x.id)).concat(weg.map(x => ({...x, geloescht:now(), geloeschtVon:user.name})));
+    rv.items.forEach(x => { if (!x.id) x.id = 'rv'+Date.now()+Math.random().toString(36).slice(2, 6); });
+    store.set('mockRevier', rv); store.set('mockRvTrash', trash);
+    if (JSON.stringify(alt) !== JSON.stringify(rv)){
+      rvHist.push({id:'h'+Date.now(), bis:now(), von:user.name, n:alt.items.length, revier:alt}); store.set('mockRvHist', rvHist.slice(-50));
+      log(aktion || 'Revier gespeichert', 'Revier', (weg.length ? 'in den Papierkorb: '+weg.map(x => x.name).join(', ') : 'gespeichert'), {einrichtungen: alt.items.length}, {einrichtungen: rv.items.length});
+    }
+    return rv;
+  };
+  if (body.action === 'revier') return {ok:true, revier: rvWrite(body.revier)};
   // wie „datenAktualisieren“: alte Abschüsse bekommen je Stück eine Strecke-Zeile
   let strecke = M || sbase.slice();
   if (!M){
@@ -2209,10 +2459,12 @@ async function mockApi(body){
       strecke.push({id:'st'+s.id+'-'+i, sichtung:s.id, wildart:s.wildart, klasse:'', abgang:'erlegt', datum:s.datum, uhrzeit:s.uhrzeit, ort:s.ort, bereich:'', gewicht:'', schuetze:'', marke:'', notiz:s.notiz || '', von:s.von}); });
   }
   const save = () => store.set('mockStrecke', strecke);
+  const aktiv = () => strecke.filter(x => !x.geloescht);
+  const zaehle = sid => { const s = all.find(y => y.id === sid); if (s){ edits[s.id] = {...s, erlegt: aktiv().filter(y => y.sichtung === sid).length}; store.set('mockEdits', edits); } };
   const wild = store.get('mockWild', null) || WILD_START, plan = store.get('mockPlan', []);
   if (body.action === 'load'){
     config.revier = store.get('mockRevier', null) || config.revier;
-    return {ok:true, config, sightings:list, user, version:'Test', strecke, wildarten:wild, plan};
+    return {ok:true, config, sightings:list, user, version:'Test', strecke:aktiv(), wildarten:wild, plan};
   }
   if (body.action === 'add'){
     const s = {...body.sighting, von:user.name, id:'m'+Date.now()};
@@ -2220,7 +2472,7 @@ async function mockApi(body){
     if (s.erlegt > 0 && !admin) return {ok:false, error:'Abschüsse trägt nur der Admin ein'};
     const st = (s.strecke || []).slice(0, s.erlegt || 0); delete s.strecke;
     while (st.length < (s.erlegt || 0)) st.push({});
-    adds.push(s); store.set('mockAdds', adds);
+    adds.push(s); store.set('mockAdds', adds); log('Neu', 'Sichtungen', sTxt(s), null, s);
     st.forEach((x, i) => strecke.push({...x, id:'ms'+Date.now()+i, sichtung:s.id, wildart:s.wildart, abgang:'erlegt', datum:s.datum, uhrzeit:s.uhrzeit, von:user.name, ort:x.ort || s.ort}));
     save(); return {ok:true, id:s.id};
   }
@@ -2233,9 +2485,9 @@ async function mockApi(body){
     if (n.erlegt < (s.erlegt || 0)) return {ok:false, error:'Weniger erlegt geht nur unter „Strecke“: dort das Stück löschen'};
     const st = n.strecke || []; delete n.strecke;
     if (s.typ === 'Kamera aus') n.wildart = '';
-    edits[s.id] = n; store.set('mockEdits', edits);
+    edits[s.id] = {...n, id:s.id}; store.set('mockEdits', edits); log('Geändert', 'Sichtungen', sTxt(n), s, n);
     strecke.filter(x => x.sichtung === s.id).forEach(x => x.wildart = n.wildart);
-    for (let k = strecke.filter(x => x.sichtung === s.id).length, j = 0; k < n.erlegt; k++, j++)
+    for (let k = aktiv().filter(x => x.sichtung === s.id).length, j = 0; k < n.erlegt; k++, j++)
       strecke.push({...(st[j] || {}), id:'ms'+Date.now()+k, sichtung:s.id, wildart:n.wildart, abgang:'erlegt', datum:n.datum, uhrzeit:n.uhrzeit, von:user.name, ort:(st[j] || {}).ort || n.ort});
     save(); return {ok:true};
   }
@@ -2244,12 +2496,15 @@ async function mockApi(body){
     if (!s) return {ok:false};
     if (!admin && s.von !== user.name) return {ok:false, error:'Nur eigene Einträge löschen'};
     if (!admin && s.erlegt > 0) return {ok:false, error:'Einträge mit Abschuss löscht nur der Admin'};
-    dels.push(body.id); store.set('mockDels', dels);
-    strecke = strecke.filter(x => x.sichtung !== body.id); save(); return {ok:true};
+    const am = now(); DEL[body.id] = {am, von:user.name}; store.set('mockDel', DEL);
+    aktiv().filter(x => x.sichtung === body.id).forEach(x => { x.geloescht = am; x.geloeschtVon = user.name+' (mit Sichtung)'; });
+    log('In den Papierkorb', 'Sichtungen', sTxt(s), s, null); save(); return {ok:true};
   }
   if (body.action === 'strecke'){
     const x = {...body.stueck}, old = x.id ? strecke.find(y => y.id === x.id) : null;
     if (x.id && !old) return {ok:false, error:'Eintrag nicht gefunden'};
+    if (old && old.geloescht) return {ok:false, error:'Eintrag liegt im Papierkorb'};
+    log(old ? 'Geändert' : 'Neu', 'Strecke', x.datum+' · '+(x.wildart || old.wildart)+' '+(x.klasse || ''), old ? {...old} : null, x);
     if (old && old.sichtung){ if (x.abgang && x.abgang !== 'erlegt') return {ok:false, error:'Ein Abschuss aus einer Sichtung bleibt „erlegt“'}; x.wildart = old.wildart; x.abgang = 'erlegt'; x.sichtung = old.sichtung; }
     else x.sichtung = '';
     if (x.gewicht !== '' && x.gewicht != null) x.gewicht = Math.round(Number(String(x.gewicht).replace(',', '.')) * 10) / 10;
@@ -2257,14 +2512,65 @@ async function mockApi(body){
     save(); return {ok:true, id:x.id};
   }
   if (body.action === 'streckeDelete'){
-    const x = strecke.find(y => y.id === body.id);
+    const x = strecke.find(y => y.id === body.id && !y.geloescht);
     if (!x) return {ok:false};
-    strecke = strecke.filter(y => y !== x); save();
-    if (x.sichtung){ const s = adds.find(y => y.id === x.sichtung); if (s){ s.erlegt = strecke.filter(y => y.sichtung === s.id).length; store.set('mockAdds', adds); } }
+    x.geloescht = now(); x.geloeschtVon = user.name; save();
+    if (x.sichtung) zaehle(x.sichtung);
+    log('In den Papierkorb', 'Strecke', x.datum+' · '+x.wildart+' '+(x.klasse || ''), x, null);
     return {ok:true};
   }
-  if (body.action === 'wildarten'){ if (!body.wildarten.some(w => w.name === SW)) return {ok:false, error:'Schwarzwild muss in der Liste bleiben'}; store.set('mockWild', body.wildarten); return {ok:true, wildarten:body.wildarten}; }
-  if (body.action === 'plan'){ const p = plan.filter(x => x.jagdjahr !== body.jagdjahr).concat(body.plan.filter(x => x.soll > 0).map(x => ({...x, jagdjahr:body.jagdjahr}))); store.set('mockPlan', p); return {ok:true, plan:p}; }
+  if (body.action === 'papierkorb'){
+    const sw = all.filter(s => DEL[s.id]).map(s => ({...s, geloescht:DEL[s.id].am, geloeschtVon:DEL[s.id].von,
+      stuecke: strecke.filter(x => x.sichtung === s.id && x.geloescht === DEL[s.id].am && /\(mit Sichtung\)$/.test(x.geloeschtVon)).length}));
+    return {ok:true, tage:90, papierkorb:{sichtungen:sw, strecke:strecke.filter(x => x.geloescht && !(x.sichtung && DEL[x.sichtung])), revier:rvTrash}};
+  }
+  if (body.action === 'restore'){
+    if (body.art === 'sichtung'){
+      const d = DEL[body.id]; if (!d) return {ok:false, error:'Nicht (mehr) im Papierkorb'};
+      delete DEL[body.id]; store.set('mockDel', DEL);
+      strecke.filter(x => x.sichtung === body.id && x.geloescht === d.am && /\(mit Sichtung\)$/.test(x.geloeschtVon)).forEach(x => { delete x.geloescht; delete x.geloeschtVon; });
+      save(); log('Wiederhergestellt', 'Sichtungen', sTxt(all.find(s => s.id === body.id)), null, null); return {ok:true};
+    }
+    if (body.art === 'strecke'){
+      const x = strecke.find(y => y.id === body.id && y.geloescht); if (!x) return {ok:false, error:'Nicht (mehr) im Papierkorb'};
+      if (x.sichtung && DEL[x.sichtung]) return {ok:false, error:'Die zugehörige Sichtung liegt im Papierkorb – bitte die Sichtung wiederherstellen'};
+      delete x.geloescht; delete x.geloeschtVon; save(); if (x.sichtung) zaehle(x.sichtung);
+      log('Wiederhergestellt', 'Strecke', x.datum+' · '+x.wildart, null, x); return {ok:true};
+    }
+    if (body.art === 'revier'){
+      const it = rvTrash.find(x => x.id === body.id); if (!it) return {ok:false, error:'Nicht (mehr) im Papierkorb'};
+      const rv = JSON.parse(JSON.stringify(rvNow())), x = {...it}; delete x.geloescht; delete x.geloeschtVon;
+      if (!rv.bereiche.some(b => b.id === x.bereich)) return {ok:false, error:'Den Revierteil dieser Einrichtung gibt es nicht mehr – bitte erst einen Revierteil anlegen'};
+      if (x.haupt && rv.items.some(y => y.typ === 'kamera' && y.haupt && y.bereich === x.bereich)) delete x.haupt;
+      rv.items.push(x); rvWrite(rv, 'Wiederhergestellt: '+x.name); return {ok:true};
+    }
+    return {ok:false, error:'Unbekannte Art'};
+  }
+  if (body.action === 'purge'){
+    const p = (art, id) => body.alle || (body.art === art && body.id === id);
+    let n = 0;
+    all.filter(s => DEL[s.id] && p('sichtung', s.id)).forEach(s => { delete DEL[s.id]; n++; const a = adds.findIndex(y => y.id === s.id); if (a >= 0) adds.splice(a, 1);
+      else { const dd = store.get('mockGone', []); dd.push(s.id); store.set('mockGone', dd); } strecke = strecke.filter(x => !(x.sichtung === s.id && x.geloescht)); });
+    strecke = strecke.filter(x => { const w = x.geloescht && p('strecke', x.id); if (w) n++; return !w; });
+    const rt = rvTrash.filter(x => { const w = p('revier', x.id); if (w) n++; return !w; });
+    store.set('mockDel', DEL); store.set('mockAdds', adds); store.set('mockRvTrash', rt); save();
+    if (n) log('Endgültig gelöscht', 'Papierkorb', n+' Zeilen', null, null);
+    return {ok:true, n};
+  }
+  if (body.action === 'protokoll') return {ok:true, tage:365, protokoll: store.get('mockLog', []).slice().reverse()};
+  if (body.action === 'sichern'){
+    const b = store.get('mockBackups', []), d = now().slice(0, 16), name = 'Revier – Sicherung '+d+' – '+(body.name || 'ohne Namen');
+    b.push({name, datum:d, url:'#', auto:false}); store.set('mockBackups', b); log('Sicherung angelegt', 'Drive', name, null, null);
+    return {ok:true, sicherung:{name, datum:d, url:'#'}};
+  }
+  if (body.action === 'sicherungen'){
+    const auto = [1, 2, 3].map(i => { const d = new Date(Date.now() - i * 864e5).toLocaleString('sv-SE').slice(0, 10)+' 03:00'; return {name:'Revier – Sicherung '+d+' (automatisch)', datum:d, url:'#', auto:true}; });
+    return {ok:true, ordner:'Revier – Backups', behalten:30, sicherungen: store.get('mockBackups', []).concat(auto).sort((a, b) => (a.datum < b.datum ? 1 : -1))};
+  }
+  if (body.action === 'revierVerlauf') return {ok:true, verlauf: rvHist.map(h => ({id:h.id, bis:h.bis, von:h.von, n:h.n})).reverse()};
+  if (body.action === 'revierStand'){ const h = rvHist.find(x => x.id === body.id); return h ? {ok:true, revier:h.revier} : {ok:false, error:'Stand nicht gefunden'}; }
+  if (body.action === 'wildarten'){ if (!body.wildarten.some(w => w.name === SW)) return {ok:false, error:'Schwarzwild muss in der Liste bleiben'}; store.set('mockWild', body.wildarten); log('Geändert', 'Wildarten', 'Wildarten und Klassen', wild.map(w => w.name), body.wildarten.map(w => w.name)); return {ok:true, wildarten:body.wildarten}; }
+  if (body.action === 'plan'){ const p = plan.filter(x => x.jagdjahr !== body.jagdjahr).concat(body.plan.filter(x => x.soll > 0).map(x => ({...x, jagdjahr:body.jagdjahr}))); store.set('mockPlan', p); log('Geändert', 'Abschussplan', 'Soll Jagdjahr '+body.jagdjahr, null, body.plan.map(x => x.wildart+' '+x.klasse+': '+x.soll)); return {ok:true, plan:p}; }
   return no;
 }
 function applyLoad(res){
@@ -2276,6 +2582,7 @@ function applyLoad(res){
   applyRevier();
   SHEET = (res.sightings || []).slice().sort((a, b) => (a.datum+a.uhrzeit < b.datum+b.uhrzeit ? -1 : 1));
   applyWild(res);
+  adminApply();
   $('hallo').textContent = USER.name ? 'Hallo '+USER.name+', viel Erfolg bei der Jagd!' : '';
   $('hallo').hidden = !USER.name;
 }
@@ -2405,7 +2712,8 @@ function renderAdd(){
   document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => startEdit(SHEET.find(x => x.id === b.dataset.edit)));
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     const s = SHEET.find(x => x.id === b.dataset.del);
-    if (!s || !confirm('Eintrag vom '+s.datum.split('-').reverse().join('.')+' '+s.uhrzeit+' ('+s.ort+') wirklich löschen?'+(s.erlegt ? '\n\nDie erlegten Stücke verschwinden damit auch aus der Streckenliste.' : ''))) return;
+    if (!s || !confirm('Eintrag vom '+s.datum.split('-').reverse().join('.')+' '+s.uhrzeit+' ('+s.ort+') löschen?'+(s.erlegt ? '\n\nDie erlegten Stücke verschwinden damit auch aus der Streckenliste.' : '')+
+      '\n\nEr kommt in den Papierkorb und zählt nicht mehr mit. '+(isAdmin() ? 'Unter „Verwaltung“ kannst du ihn wiederherstellen.' : 'Der Admin kann ihn wiederherstellen.'))) return;
     b.disabled = true;
     try { const r = await api({action:'delete', id:s.id}); if (!r.ok) throw new Error(r.error); await reloadSheet(); }
     catch (e) { alert('Löschen hat nicht geklappt: '+e.message); b.disabled = false; }
@@ -2461,7 +2769,7 @@ function start(){
   $('cam').onchange = () => { store.set('cam', $('cam').value); render(); focusCam(); };
   initMap(); if (!CAMS[$('cam').value]) setTimeout(focusCam, 100);
   window.addEventListener('resize', () => { clearTimeout(RZ); RZ = setTimeout(() => { const l = NIGHTS[$('cam').value]; if (l && l[SEL]) renderChart(l[SEL]); }, 150); });
-  const t = store.get('tab', 'prog'); const tb = document.querySelector('nav button[data-tab="'+t+'"]'); if (tb) tb.click();
+  const t = store.get('tab', 'prog'); const tb = document.querySelector('nav button[data-tab="'+t+'"]'); if (tb && !tb.hidden) tb.click();
   renderStats(); loadWeather();
 }
 let RZ;
