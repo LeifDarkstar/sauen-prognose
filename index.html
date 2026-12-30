@@ -108,12 +108,8 @@ select,input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(
 @media (max-width:760px){.grid2{grid-template-columns:1fr}}
 .detail{margin:0}
 /* Linke Spalte so hoch wie die Karte und innen scrollbar (Handy: nur die Sitzliste) */
-@media (min-width:761px){.grid2{height:min(82vh,780px)}.detail{overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
-  .detail > *{flex:0 0 auto}
-  /* nur die Sitzliste im grünen Kasten scrollt – Prognose, Zeiten und Wind bleiben oben stehen */
-  .detail > .ansitz{flex:1 1 0;min-height:200px}
-  .ansitz .ansitzIn{display:flex;flex-direction:column;align-self:stretch;min-height:0}
-  .ansitz .seatlist{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain}}
+/* Computer: nur die Sitzliste im grünen Kasten scrollt, sie ist genau 4 Sitze hoch (seatlistSize); die Karte ist so hoch wie die rechte Spalte */
+@media (min-width:761px){.grid2{min-height:min(82vh,780px)}.ansitz .seatlist{overflow-y:auto;overscroll-behavior:contain}}
 .seatlist{position:relative}
 @media (max-width:760px){.seatlist{max-height:55vh;overflow-y:auto;overscroll-behavior:contain}}
 .nhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -243,7 +239,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
   </div>
   <div>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 30.12.2026 16:38</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 30.12.2026 16:43</div>
   </div>
 </header>
 <script>
@@ -535,7 +531,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '30.12.2026 16:38';
+const VERSION = '30.12.2026 16:43';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 // „Gesamtes Revier“: alle Revierteile zusammen (Grundeinstellung); je Nacht zählt der Revierteil mit der besten Chance
@@ -1237,6 +1233,7 @@ function render(){
     '<div class="camrow">'+cams+'</div>';
 
   document.querySelectorAll('#detail [data-seat]').forEach(d => d.onclick = () => pickSeat(d.dataset.seat));
+  seatlistSize();
   $('detail').scrollTop = keepScroll[0]; const sl1 = document.querySelector('#detail .seatlist'); if (sl1) sl1.scrollTop = keepScroll[1];
   renderMap(c);
   renderChart(c);
@@ -1276,6 +1273,15 @@ let SEAT_SEL = store.get('seat', '');
 function selSeat(c){ const l = c.a.seats || []; return l.find(s => s.seat.name === SEAT_SEL) || l.find(s => s.seat === c.a.seat) || null; }
 function pickSeat(name){ SEAT_SEL = name; store.set('seat', name); render(); showSeat(); }
 // gewählten Sitz in der Sitzliste rechts sichtbar machen (scrollt nur die Liste, nicht die Seite)
+const SEATS_SICHTBAR = 4;
+function seatlistSize(){
+  const sl = document.querySelector('#detail .seatlist');
+  if (!sl) return;
+  const l = sl.querySelectorAll('.seat');
+  sl.style.maxHeight = matchMedia('(min-width:761px)').matches && l.length > SEATS_SICHTBAR ? (l[SEATS_SICHTBAR].offsetTop - 2)+'px' : '';
+  if (MAP) MAP.invalidateSize();   // Karte wächst mit der rechten Spalte
+}
+window.addEventListener('resize', seatlistSize);
 function showSeat(){
   const sl = document.querySelector('#detail .seatlist'), el = sl && sl.querySelector('.seat.sel');
   if (!el) return;
