@@ -233,7 +233,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
   </div>
   <div>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 30.12.2026 14:52</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 30.12.2026 15:06</div>
   </div>
 </header>
 <script>
@@ -522,7 +522,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '30.12.2026 14:52';
+const VERSION = '30.12.2026 15:06';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 // „Gesamtes Revier“: alle Revierteile zusammen (Grundeinstellung); je Nacht zählt der Revierteil mit der besten Chance
@@ -1171,7 +1171,9 @@ function ansitzHtml(c){
 /* ---------- Anzeige auf den Karten (gilt für beide Karten, bleibt auf dem Gerät gespeichert) ---------- */
 const SHOW_LIST = [['sitz','Hochsitze'], ['schuss','Schussfelder'], ['witterung','Witterung (Wind)','prog'], ['kamera','Kameras'], ['wechsel','Wechsel'],
   ['kirrung','Kirrungen'], ['suhle','Suhlen'], ['salzlecke','Salzlecken'], ['grenze','Reviergrenze'], ['wald','Wald (OpenStreetMap)'], ['mond','Mondbahn','prog'], ['druck','Jagddruck (Abschüsse)','prog']];
-const SHOW = Object.assign({}, ...SHOW_LIST.map(s => ({[s[0]]: s[0] !== 'wald'})), store.get('show', {}));
+// Grundeinstellung (Leif, 30.12.2026): Schussfelder, Wald und Mondbahn aus, alles andere an – damit die Karte nicht überladen ist
+const SHOW_AUS = ['schuss', 'wald', 'mond'];
+const SHOW = Object.assign({}, ...SHOW_LIST.map(s => ({[s[0]]: !SHOW_AUS.includes(s[0])})), store.get('show', {}));
 const SHOW_MAPS = [];
 function forestLayer(){
   const st = {color:'#c8f5b4', weight:1.5, dashArray:'5 4', fill:false, interactive:false};
