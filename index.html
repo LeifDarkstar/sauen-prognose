@@ -180,6 +180,27 @@ h3{font-size:14px;margin:14px 0 6px}
 .rvdirty{color:var(--mid);font-weight:600;font-size:13px}
 .rvgrid{display:grid;grid-template-columns:1fr minmax(260px,340px);gap:12px;align-items:start}
 @media (max-width:760px){.rvgrid{grid-template-columns:1fr}}
+/* Jagd: große Karte mit Entfernungsmessung */
+.jagdcard{padding:0;overflow:hidden;position:relative;min-height:360px;margin:0}
+#jmap{position:absolute;inset:0;background:var(--bar-bg)}
+.jbox{background:var(--card);color:var(--ink);border-radius:12px;box-shadow:0 1px 8px rgba(0,0,0,.35);padding:10px 12px;width:min(260px,62vw);font-size:13px}
+.jbox .jdist{font-size:34px;font-weight:800;line-height:1.1}
+.jbox .jdist.good{color:var(--good)}.jbox .jdist.mid{color:var(--mid)}.jbox .jdist.bad{color:var(--bad)}
+.jbox .jdir{font-weight:600}
+.jbox .jfrom,.jbox .jmsg{color:var(--muted);font-size:12px}
+.jbox .jmsg{margin-top:6px}
+.jbox .jstep{font-weight:600;margin:2px 0}
+.jbox .jwarn{margin-top:6px;padding:4px 8px;border-radius:8px;font-weight:700;color:#fff}
+.jbox .jwarn.mid{background:var(--mid)}.jbox .jwarn.bad{background:var(--bad)}
+.jbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.jbtns button{flex:1 1 0;white-space:nowrap;min-height:40px;border:1px solid var(--line);background:var(--bar-bg);color:var(--ink);border-radius:10px;font:inherit;font-weight:600;padding:6px 10px;cursor:pointer}
+.jbtns button.on{background:#2f6fd0;border-color:#2f6fd0;color:#fff}
+.jbox .jhint{margin-top:6px;color:var(--muted);font-size:10.5px;line-height:1.3}
+@media (max-width:760px){.jbox{padding:8px 10px;width:min(230px,64vw)}.jbox .jdist{font-size:26px}.jbtns button{min-height:38px;padding:4px 6px;font-size:12px}}
+.jpin{width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:grab}
+.jpin i{display:block;width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.45)}
+.jpin.start i{background:#ffd166}.jpin.ziel i{background:#e0301e}.jpin.gps i{background:#2f6fd0;width:16px;height:16px}
+.jring{transform:translate(-50%,-100%);color:#fff;font-size:11px;font-weight:700;text-shadow:0 0 3px #000,0 0 3px #000;white-space:nowrap}
 .rvmapcard{padding:0;overflow:hidden;position:relative;height:min(68vh,620px);min-height:380px;margin:0}
 #rvmap{position:absolute;inset:0;background:var(--bar-bg)}
 .rvside{margin:0}
@@ -246,7 +267,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
   </div>
   <div>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 02.01.2027 11:14</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 02.01.2027 11:42</div>
   </div>
 </header>
 <script>
@@ -278,6 +299,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
 <div id="app" hidden>
 <nav>
   <button data-tab="prog" class="on">Prognose</button>
+  <button data-tab="jagd">Jagd</button>
   <button data-tab="revier">Revier</button>
   <button data-tab="add" id="tabAdd">Eintragen</button>
   <button data-tab="strecke">Strecke</button>
@@ -415,6 +437,10 @@ table.st td.wrap{white-space:normal;min-width:140px}
   </div>
 </section>
 
+<section class="panel" id="jagd">
+  <div class="card jagdcard"><div id="jmap"></div></div>
+</section>
+
 <section class="panel" id="revier">
   <div class="card">
     <h2>Revier verwalten</h2>
@@ -539,7 +565,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '02.01.2027 11:14';
+const VERSION = '02.01.2027 11:42';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 // „Gesamtes Revier“: alle Revierteile zusammen (Grundeinstellung); je Nacht zählt der Revierteil mit der besten Chance
@@ -798,6 +824,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   if (b.dataset.tab === 'revier') rvOpen();
   if (b.dataset.tab === 'strecke') stRender();
   if (b.dataset.tab === 'admin') adminOpen();
+  if (b.dataset.tab === 'jagd') jagdOpen(); else jagdClose();
 });
 
 /* ---------- Sichtungen ---------- */
@@ -1361,6 +1388,7 @@ function setShow(k, on){
   });
   const l = NIGHTS[$('cam').value]; if (MAP && l && l[SEL]) renderMap(l[SEL]);
   if (RVMAP) rvDraw();
+  if (JMAP) jagdDraw();
 }
 
 /* ---------- Jagddruck: rote Kreise um Orte mit frischen Abschüssen (nur Anzeige – fließt nicht in die Prognose) ---------- */
@@ -2686,6 +2714,204 @@ async function rvHistLoad(h, btn){
     $('revier').scrollIntoView({behavior:'smooth', block:'start'});
   } catch (e) { alert('Stand nicht geladen: '+fehlerTxt(e)); }
   btn.disabled = false;
+}
+
+/* ---------- Jagd: große Karte mit Entfernungsmessung (Punkt zu Punkt und eigene GPS-Position zu Punkt) ----------
+   Nur Anzeige: Die eigene Position wird nirgends gespeichert oder gesendet, GPS läuft nur, solange „Jagd“ offen ist.
+   Später leicht zu ergänzen: Nachtmodus (Klasse an #jagd) und feste Bezugspunkte je Sitz (weitere Einträge in J). */
+let JMAP = null, JL = null, JM = null;            // Karte, Ebene Revier, Ebene Messung
+const J = {a: null, b: null, watch: null, lock: null, open: false, msg: ''};
+const J_RINGE = [50, 100, 150];
+
+// Standort: echtes GPS – im Test (?mock) eine simulierte Pirsch neben dem ersten Sitz
+function jagdGeo(){
+  if (typeof MOCK !== 'undefined' && MOCK){
+    return {
+      watchPosition(ok){
+        const s = (DATA.seats || [])[0] || firstCam();
+        let t = 0;
+        const tick = () => { const p = destPoint(s.lat, s.lon, 200, 160 - 6 * t++); ok({coords: {latitude: p[0], longitude: p[1], accuracy: 6}}); };
+        tick();
+        return setInterval(tick, 2000);
+      },
+      clearWatch(id){ clearInterval(id); }
+    };
+  }
+  return navigator.geolocation || null;
+}
+
+function jagdOpen(){
+  if (!DATA) return;
+  J.open = true;
+  if (!RV_P) RV_P = rvPolys(DATA.forestPolys, DATA.forestHoles);
+  // Karte füllt den Bildschirm unter dem Menü
+  jagdSize();
+  const nav = document.querySelector('nav');
+  if (nav) window.scrollTo(0, nav.getBoundingClientRect().top + window.scrollY - 6);
+  if (!JMAP) jagdInitMap();
+  setTimeout(() => { if (JMAP) { JMAP.invalidateSize(); jagdDraw(); } }, 60);
+  jagdWake(true);
+}
+function jagdClose(){
+  if (!J.open) return;
+  J.open = false;
+  jagdGpsStop();
+  jagdWake(false);
+}
+function jagdSize(){
+  const nav = document.querySelector('nav'), h = window.innerHeight - (nav ? nav.offsetHeight + 28 : 60);
+  $('jmap').parentNode.style.height = Math.max(360, h)+'px';
+}
+window.addEventListener('resize', () => { if (J.open) jagdSize(); });
+
+// Bildschirm bleibt an (wo der Browser das kann); nach dem Zurückkehren in den Tab neu anfordern
+async function jagdWake(on){
+  try {
+    if (!on){ if (J.lock) await J.lock.release(); J.lock = null; return; }
+    if ('wakeLock' in navigator && !J.lock){ J.lock = await navigator.wakeLock.request('screen'); J.lock.addEventListener('release', () => { J.lock = null; }); }
+  } catch (e) { J.lock = null; }
+}
+document.addEventListener('visibilitychange', () => { if (J.open && document.visibilityState === 'visible') jagdWake(true); });
+
+function jagdInitMap(){
+  if (typeof L === 'undefined'){ $('jmap').innerHTML = '<div class="mapfail">Karte konnte nicht geladen werden (keine Internetverbindung?).</div>'; return; }
+  JMAP = L.map('jmap', {zoomControl:true});
+  const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap-Mitwirkende'});
+  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Luftbild © Esri'});
+  (store.get('layer','sat') === 'osm' ? osm : sat).addTo(JMAP);
+  L.control.layers({'Luftbild':sat, 'Karte':osm}, null, {position:'topleft'}).addTo(JMAP);
+  showControl(JMAP);
+  JL = L.layerGroup().addTo(JMAP);
+  JM = L.layerGroup().addTo(JMAP);
+  // Messfeld oben rechts
+  const ctl = L.control({position:'topright'});
+  ctl.onAdd = () => {
+    const d = L.DomUtil.create('div', 'jbox');
+    d.innerHTML = '<div id="jOut"></div><div class="jbtns"><button type="button" id="jGps">📍 Meine Position</button><button type="button" id="jClear">Löschen</button></div><div class="jhint">Entfernung ca. – ersetzt nicht Ansprechen und Kugelfang prüfen.</div>';
+    L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+    return d;
+  };
+  ctl.addTo(JMAP);
+  $('jGps').onclick = () => J.watch !== null ? jagdGpsStop() : jagdGpsStart();
+  $('jClear').onclick = () => { jagdGpsStop(); J.a = J.b = null; J.msg = ''; jagdMeasure(); };
+  JMAP.on('click', e => jagdTap({lat: e.latlng.lat, lon: e.latlng.lng, src:'karte'}));
+  JMAP.on('zoomend', jagdMeasure);
+  if (window.ResizeObserver) new ResizeObserver(() => JMAP.invalidateSize()).observe($('jmap'));
+  const pts = ((DATA.revier || {}).items || []).filter(it => it.aktiv !== false).map(it => [it.lat, it.lon]).concat((DATA.revier || {}).grenze || []);
+  if (pts.length) JMAP.fitBounds(pts, {padding:[30, 30], maxZoom:17}); else { const c = firstCam(); JMAP.setView([c.lat, c.lon], 16); }
+}
+
+// Revier wie unter „Revier“, aber nur zum Ansehen; Sitz oder Kamera antippen = Startpunkt
+function jagdDraw(){
+  if (!JL) return;
+  JL.clearLayers();
+  const rv = DATA.revier;
+  if (!rv) return;
+  if (SHOW.grenze && rv.grenze && rv.grenze.length >= 3) L.polygon(rv.grenze, {color:'#ff9f1c', weight:2, opacity:.9, fill:false, dashArray:'8 5', interactive:false}).addTo(JL);
+  (rv.items || []).filter(it => it.aktiv !== false && SHOW[it.typ]).forEach(it => {
+    if (it.typ === 'sitz' && SHOW.schuss) L.polygon(rvFan(it), {color:'#fff', weight:1.2, opacity:.6, dashArray:'3 4', fillColor:'#fff', fillOpacity:.06, interactive:false}).addTo(JL);
+    const start = it.typ === 'sitz' || it.typ === 'kamera';
+    const html = '<div class="rvpin">'+rvIcon(it.typ, it.typ === 'wechsel' ? 22 : 28)+'<span>'+esc(it.name)+'</span></div>';
+    const m = L.marker([it.lat, it.lon], {icon: L.divIcon({className:'', html, iconSize:[40,40], iconAnchor:[20,20]}), interactive: start, zIndexOffset: start ? 400 : 200}).addTo(JL);
+    if (start) m.on('click', () => {
+      jagdGpsStop();
+      J.a = {lat: it.lat, lon: it.lon, src:'sitz', name: rvPlaceName(it), range: it.typ === 'sitz' ? Number(it.weite) || SHOT : SHOT};
+      jagdMeasure();
+    });
+  });
+}
+
+// Karte antippen: erst Start, dann Ziel; danach versetzt jedes Antippen das Ziel
+function jagdTap(p){
+  if (!J.a) J.a = p; else J.b = p;
+  jagdMeasure();
+}
+
+function jagdGpsStart(){
+  const g = jagdGeo();
+  if (!g){ J.msg = 'Dieses Gerät kann keinen Standort liefern.'; return jagdMeasure(); }
+  J.msg = 'Suche GPS …';
+  let first = true;
+  J.watch = g.watchPosition(pos => {
+    const c = pos.coords;
+    J.a = {lat: c.latitude, lon: c.longitude, src:'gps', acc: c.accuracy, name:'Meine Position'};
+    J.msg = '';
+    if (first && JMAP){
+      first = false;
+      // Messfeld oben rechts nicht über die Punkte legen
+      const box = document.querySelector('.jbox'), top = (box ? box.offsetHeight : 0) + 30;
+      if (J.b) JMAP.fitBounds([[c.latitude, c.longitude], [J.b.lat, J.b.lon]], {paddingTopLeft:[50, top], paddingBottomRight:[50, 60], maxZoom:18});
+      else JMAP.setView([c.latitude, c.longitude], Math.max(JMAP.getZoom(), 17));
+    }
+    jagdMeasure();
+  }, err => {
+    J.msg = err.code === 1 ? 'Standort ist nicht freigegeben. iPhone: Einstellungen → Datenschutz & Sicherheit → Ortungsdienste → Safari-Websites → „Beim Verwenden der App“. Android: in Chrome beim Schloss neben der Adresse „Standort“ erlauben. Danach die Seite neu laden.'
+      : err.code === 3 ? 'GPS antwortet gerade nicht – kurz warten oder unter freiem Himmel nochmal versuchen.'
+      : 'Standort gerade nicht verfügbar (GPS ausgeschaltet?).';
+    if (err.code === 1) jagdGpsStop(true);
+    jagdMeasure();
+  }, {enableHighAccuracy:true, maximumAge:2000, timeout:20000});
+  jagdMeasure();
+}
+function jagdGpsStop(keepMsg){
+  if (J.watch !== null){ const g = jagdGeo(); if (g) g.clearWatch(J.watch); }
+  J.watch = null;
+  if (J.a && J.a.src === 'gps') J.a = null;
+  if (!keepMsg) J.msg = '';
+  if (JMAP) jagdMeasure();
+}
+
+// Punkt-Symbol, groß genug für den Finger; Start ist bei Karte/Sitz verschiebbar, bei GPS nicht
+function jagdPin(p, cls, onMove){
+  const m = L.marker([p.lat, p.lon], {draggable: !!onMove, zIndexOffset: 1500,
+    icon: L.divIcon({className:'', html:'<div class="jpin '+cls+'"><i></i></div>', iconSize:[44,44], iconAnchor:[22,22]})}).addTo(JM);
+  if (onMove){
+    m.on('drag', e => { const ll = e.target.getLatLng(); onMove(ll); jagdMeasure(true); });
+    m.on('dragend', () => jagdMeasure());
+  }
+  return m;
+}
+
+function jagdMeasure(dragging){
+  if (!JM) return;
+  const a = J.a, b = J.b, max = (a && a.range) || SHOT;
+  // während des Ziehens nur Linie/Ringe neu, die gezogenen Punkte bleiben
+  if (!dragging) JM.clearLayers();
+  else JM.eachLayer(l => { if (!l._jpin) JM.removeLayer(l); });
+  if (a){
+    if (a.src === 'gps' && a.acc) L.circle([a.lat, a.lon], {radius: a.acc, color:'#4aa3ff', weight:1, fillColor:'#4aa3ff', fillOpacity:.15, interactive:false}).addTo(JM);
+    J_RINGE.forEach(r => {
+      L.circle([a.lat, a.lon], {radius: r, color: r === max ? '#ffd166' : '#fff', weight: r === max ? 1.6 : 1, opacity:.75, dashArray:'4 6', fill:false, interactive:false}).addTo(JM);
+      L.marker(destPoint(a.lat, a.lon, 0, r), {interactive:false, icon: L.divIcon({className:'', html:'<div class="jring">'+r+' m</div>', iconSize:[0,0]})}).addTo(JM);
+    });
+    if (!dragging){ const m = jagdPin(a, a.src === 'gps' ? 'gps' : 'start', a.src === 'gps' ? null : ll => { a.lat = ll.lat; a.lon = ll.lng; a.src = 'karte'; a.name = null; a.range = null; }); m._jpin = true; }
+  }
+  if (a && b){
+    L.polyline([[a.lat, a.lon], [b.lat, b.lon]], {color:'#ffd166', weight:3, opacity:.95, interactive:false}).addTo(JM);
+    if (!dragging){ const m = jagdPin(b, 'ziel', ll => { b.lat = ll.lat; b.lon = ll.lng; }); m._jpin = true; }
+  }
+  jagdOut(a, b, max);
+}
+
+function jagdOut(a, b, max){
+  const el = $('jOut');
+  if (!el) return;
+  $('jGps').textContent = J.watch !== null ? '⏹ GPS aus' : '📍 Meine Position';
+  $('jGps').classList.toggle('on', J.watch !== null);
+  let h = '';
+  if (!a) h = '<div class="jstep">Startpunkt antippen – oder Sitz, Kamera, „Meine Position“</div>';
+  else if (!b) h = '<div class="jfrom">Start: '+esc(a.name || 'Punkt auf der Karte')+(a.src === 'gps' && a.acc ? ' (GPS ±'+Math.round(a.acc)+' m)' : '')+'</div><div class="jstep">Jetzt Ziel antippen</div>';
+  else {
+    const r = rvBearingDist(a, b), d = r.d, u = a.src === 'gps' && a.acc ? a.acc : 0;
+    // Grenzbereich: Entfernung inkl. Unsicherheit bis 10 m an die höchste Schussentfernung heran
+    const k = d - u > max ? 'bad' : d + u + 10 >= max ? 'mid' : 'good';
+    h = '<div class="jfrom">ab '+esc(a.name || 'Punkt auf der Karte')+'</div>'+
+      '<div class="jdist '+k+'">ca. '+Math.round(d)+' m</div>'+
+      '<div class="jdir">'+rvDir(r.b)+' '+Math.round(r.b)+'°'+(u ? ' · GPS ±'+Math.round(u)+' m' : '')+'</div>'+
+      (k === 'bad' ? '<div class="jwarn bad">Weiter als '+max+' m</div>' : k === 'mid' ? '<div class="jwarn mid">Grenzbereich um '+max+' m</div>' : '');
+  }
+  if (J.msg) h += '<div class="jmsg">'+esc(J.msg)+'</div>';
+  el.innerHTML = h;
 }
 
 
