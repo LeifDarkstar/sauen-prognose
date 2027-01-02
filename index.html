@@ -196,7 +196,7 @@ h3{font-size:14px;margin:14px 0 6px}
 .jbtns button{flex:1 1 0;white-space:nowrap;min-height:40px;border:1px solid var(--line);background:var(--bar-bg);color:var(--ink);border-radius:10px;font:inherit;font-weight:600;padding:6px 10px;cursor:pointer}
 .jbtns button.on{background:#2f6fd0;border-color:#2f6fd0;color:#fff}
 .jbox .jwind{margin-top:6px;font-size:12px;font-weight:600;color:#2c7fb8}
-.jwlab{transform:translate(-50%,-50%);background:rgba(20,40,60,.8);color:#bfe9ff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;white-space:nowrap}
+.jwlab{width:max-content;transform:translate(-50%,-50%);background:rgba(20,40,60,.8);color:#bfe9ff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;white-space:nowrap}
 .jwlab.calm{transform:translate(-50%,-260%);color:#ddd}
 .jbox .jhint{margin-top:6px;color:var(--muted);font-size:10.5px;line-height:1.3}
 @media (max-width:760px){.jbox{padding:8px 10px;width:min(230px,64vw)}.jbox .jdist{font-size:26px}.jbtns button{min-height:38px;padding:4px 6px;font-size:12px}}
@@ -270,7 +270,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
   </div>
   <div>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 02.01.2027 12:01</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 02.01.2027 12:19</div>
   </div>
 </header>
 <script>
@@ -568,7 +568,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '02.01.2027 12:01';
+const VERSION = '02.01.2027 12:19';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 // „Gesamtes Revier“: alle Revierteile zusammen (Grundeinstellung); je Nacht zählt der Revierteil mit der besten Chance
@@ -1429,6 +1429,19 @@ function drawDruck(c){
 }
 
 /* ---------- Karte ---------- */
+// Grundkarten für alle drei Karten (Prognose, Jagd, Revier); die Wahl bleibt auf dem Gerät gespeichert
+function baseLayers(map){
+  const L0 = {
+    sat: ['Luftbild', L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Luftbild © Esri'})],
+    osm: ['Karte', L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap-Mitwirkende'})],
+    // Höhenlinien und Geländeschattierung (Höhendaten SRTM, ca. 30 m – kleine Senken fehlen); Kacheln nur bis Stufe 17, darüber vergrößert
+    topo: ['Topo (Höhenlinien)', L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {subdomains:'abc', maxZoom:19, maxNativeZoom:17,
+      attribution:'© <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA), OpenStreetMap, SRTM'})]
+  };
+  (L0[store.get('layer', 'sat')] || L0.sat)[1].addTo(map);
+  L.control.layers(Object.fromEntries(Object.values(L0)), null, {position:'topleft'}).addTo(map);
+  map.on('baselayerchange', e => { const k = Object.keys(L0).find(k => L0[k][1] === e.layer); if (k) store.set('layer', k); });
+}
 let MAP = null, LAYER = null, COMPASS = null;
 function initMap(){
   if (typeof L === 'undefined'){
@@ -1437,11 +1450,7 @@ function initMap(){
   }
   const c0 = CAMS[store.get('cam', ALL)] || firstCam();
   MAP = L.map('map', {zoomControl:true, attributionControl:true}).setView([c0.lat, c0.lon], 16);
-  const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap-Mitwirkende'});
-  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Luftbild © Esri'});
-  (store.get('layer','sat') === 'osm' ? osm : sat).addTo(MAP);
-  L.control.layers({'Luftbild':sat, 'Karte':osm}, null, {position:'topleft'}).addTo(MAP);
-  MAP.on('baselayerchange', e => store.set('layer', e.layer === osm ? 'osm' : 'sat'));
+  baseLayers(MAP);
   showControl(MAP);
   MAP.createPane('druck').style.zIndex = 350;   // Jagddruck unter Schussfeldern, Sitzen und Wechseln
   LAYER = L.layerGroup().addTo(MAP);
@@ -1698,10 +1707,7 @@ function rvOpen(){
 function rvInitMap(){
   if (typeof L === 'undefined'){ $('rvmap').innerHTML = '<div class="mapfail">Karte konnte nicht geladen werden (keine Internetverbindung?).</div>'; return; }
   RVMAP = L.map('rvmap', {zoomControl:true});
-  const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap-Mitwirkende'});
-  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Luftbild © Esri'});
-  (store.get('layer','sat') === 'osm' ? osm : sat).addTo(RVMAP);
-  L.control.layers({'Luftbild':sat, 'Karte':osm}, null, {position:'topleft'}).addTo(RVMAP);
+  baseLayers(RVMAP);
   showControl(RVMAP);
   RVL = L.layerGroup().addTo(RVMAP);
   rvFocus();
@@ -2779,10 +2785,7 @@ document.addEventListener('visibilitychange', () => { if (J.open && document.vis
 function jagdInitMap(){
   if (typeof L === 'undefined'){ $('jmap').innerHTML = '<div class="mapfail">Karte konnte nicht geladen werden (keine Internetverbindung?).</div>'; return; }
   JMAP = L.map('jmap', {zoomControl:true});
-  const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap-Mitwirkende'});
-  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Luftbild © Esri'});
-  (store.get('layer','sat') === 'osm' ? osm : sat).addTo(JMAP);
-  L.control.layers({'Luftbild':sat, 'Karte':osm}, null, {position:'topleft'}).addTo(JMAP);
+  baseLayers(JMAP);
   showControl(JMAP);
   JL = L.layerGroup().addTo(JMAP);
   JM = L.layerGroup().addTo(JMAP);
