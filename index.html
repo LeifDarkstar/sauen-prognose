@@ -198,6 +198,9 @@ h3{font-size:14px;margin:14px 0 6px}
 .jbox .jwind{margin-top:6px;font-size:12px;font-weight:600;color:#2c7fb8}
 .jwlab{width:max-content;transform:translate(-50%,-50%);background:rgba(20,40,60,.8);color:#bfe9ff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;white-space:nowrap}
 .jwlab.calm{transform:translate(-50%,-260%);color:#ddd}
+.leaflet-control-layers label{display:flex;align-items:center;gap:6px;margin:2px 0;font-size:13px;color:#333}
+.leaflet-control-layers label>span{display:flex;align-items:center;gap:6px}
+.leaflet-control-layers input{width:auto;margin:0;padding:0;flex:0 0 auto}
 .jbox .jhint{margin-top:6px;color:var(--muted);font-size:10.5px;line-height:1.3}
 @media (max-width:760px){.jbox{padding:8px 10px;width:min(230px,64vw)}.jbox .jdist{font-size:26px}.jbtns button{min-height:38px;padding:4px 6px;font-size:12px}}
 .jpin{width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:grab}
@@ -270,7 +273,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
   </div>
   <div>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 02.01.2027 12:56</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 02.01.2027 13:05</div>
   </div>
 </header>
 <script>
@@ -568,7 +571,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '02.01.2027 12:56';
+const VERSION = '02.01.2027 13:05';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 // „Gesamtes Revier“: alle Revierteile zusammen (Grundeinstellung); je Nacht zählt der Revierteil mit der besten Chance
@@ -1429,6 +1432,47 @@ function drawDruck(c){
 }
 
 /* ---------- Karte ---------- */
+// Hybrid-Kachel: OpenTopoMap laden und umfärben
+//  hoehen: nur die hellbraunen Höhenlinien (Rot > Grün knapp über Blau) – Weiß, Grau, Waldgrün, gelbe Straßen fallen weg; gelb-orange, 1 Pixel verdickt
+//  wege:   alles Dunkle (schwarze Waldwege, graue Straßenränder, Gebäude) – weiß mit dunklem Rand, damit es auf hellen Feldern sichtbar bleibt
+const HybridLayer = typeof L === 'undefined' ? null : L.GridLayer.extend({
+  createTile(c, done){
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const x = cv.getContext('2d'); x.drawImage(img, 0, 0);
+        const im = x.getImageData(0, 0, 256, 256), d = im.data, n = 256 * 256, A = new Float32Array(n);
+        const hoehen = this.options.art === 'hoehen';
+        for (let i = 0; i < n; i++){
+          const r = d[4*i] / 255, g = d[4*i+1] / 255, b = d[4*i+2] / 255;
+          A[i] = Math.max(0, Math.min(1, hoehen ? 32*r - 38*g + 6*b - .8 : 2.2 - r - g - b - 4 * (Math.max(r, g, b) - Math.min(r, g, b))));   // Wege: nur Graues/Schwarzes, keine grünen Punkte (Wiese/Obstgarten)
+        }
+        // Nachbar-Maximum (3×3): Höhenlinien verdicken bzw. Rand um die Wege
+        const D = new Float32Array(n);
+        for (let y = 0; y < 256; y++) for (let xx = 0; xx < 256; xx++){
+          let m = 0;
+          for (let dy = -1; dy <= 1; dy++){ const yy = y + dy; if (yy < 0 || yy > 255) continue;
+            for (let dx = -1; dx <= 1; dx++){ const x2 = xx + dx; if (x2 < 0 || x2 > 255) continue; const v = A[yy*256 + x2]; if (v > m) m = v; } }
+          D[y*256 + xx] = m;
+        }
+        for (let i = 0; i < n; i++){
+          if (hoehen){ d[4*i] = 255; d[4*i+1] = 217; d[4*i+2] = 128; d[4*i+3] = Math.round(D[i] * 230); }
+          else {
+            const a = A[i], h = D[i] * .6, oa = a + h * (1 - a);
+            const v = oa > 0 ? Math.round(255 * a / oa) : 0;
+            d[4*i] = d[4*i+1] = d[4*i+2] = v; d[4*i+3] = Math.round(oa * 255);
+          }
+        }
+        x.putImageData(im, 0, 0);
+        done(null, cv);
+      } catch (e) { done(e, cv); }
+    };
+    img.onerror = () => done(new Error('Kachel'), cv);
+    img.src = 'https://'+'abc'[Math.abs(c.x + c.y) % 3]+'.tile.opentopomap.org/'+c.z+'/'+c.x+'/'+c.y+'.png';
+    return cv;
+  }
+});
 // Grundkarten für alle drei Karten (Prognose, Jagd, Revier); die Wahl bleibt auf dem Gerät gespeichert
 function baseLayers(map){
   const L0 = {
@@ -1439,22 +1483,13 @@ function baseLayers(map){
       attribution:'© <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA), OpenStreetMap, SRTM'})]
   };
   (L0[store.get('layer', 'sat')] || L0.sat)[1].addTo(map);
-  // Hybrid: aus den OpenTopoMap-Kacheln per Farbfilter nur einzelne Teile herausholen und über Luftbild oder Karte legen
-  //  hoehen: Deckkraft nur, wo Rot > Grün knapp über Blau (hellbraune Höhenlinie) – Weiß, Grau, Waldgrün, gelbe Straßen fallen weg; gelb-orange, leicht verdickt
-  //  wege:   Deckkraft nach Dunkelheit (schwarze Waldwege, graue Straßenränder, Gebäude) – weiß mit dunklem Rand, damit sie auf hellen Feldern sichtbar bleiben
-  if (!document.getElementById('hybridSvg')){
-    const d = document.createElement('div');
-    d.innerHTML = '<svg id="hybridSvg" width="0" height="0" style="position:absolute" aria-hidden="true">'+
-      '<filter id="hoehen" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 0.85  0 0 0 0 0.5  32 -38 6 0 -0.8"/><feMorphology operator="dilate" radius="0.8"/></filter>'+
-      '<filter id="wege" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -1 -1 -1 0 2.2"/><feDropShadow dx="0" dy="0" stdDeviation="0.6" flood-color="#000" flood-opacity=".8"/></filter></svg>';
-    document.body.appendChild(d.firstChild);
-  }
+  // Hybrid: aus den OpenTopoMap-Kacheln nur einzelne Teile herausholen und über Luftbild oder Karte legen.
+  // Die Kacheln werden Pixel für Pixel selbst umgefärbt (Canvas) – ein CSS/SVG-Filter wirkt in Safari nicht zuverlässig.
   const over = {};
-  [['hybrid', 'hoehen', 250, 'Höhenlinien darüber', .9], ['wege', 'wege', 251, 'Straßen und Wege darüber', 1]].forEach(([key, filt, z, lab, op]) => {
-    const pn = map.createPane(key);
-    pn.style.zIndex = z; pn.style.pointerEvents = 'none'; pn.style.filter = 'url(#'+filt+')';
-    const t = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {pane:key, subdomains:'abc', maxZoom:19, maxNativeZoom:17, opacity:op,
-      attribution:'© <a href="https://opentopomap.org">OpenTopoMap</a> CC-BY-SA'});
+  [['hybrid', 'hoehen', 250, 'Höhenlinien darüber'], ['wege', 'wege', 251, 'Straßen und Wege darüber']].forEach(([key, art, z, lab]) => {
+    map.createPane(key).style.zIndex = z;
+    map.getPane(key).style.pointerEvents = 'none';
+    const t = new HybridLayer({pane:key, art, maxZoom:19, maxNativeZoom:17, attribution:'© <a href="https://opentopomap.org">OpenTopoMap</a> CC-BY-SA'});
     t._key = key; over[lab] = t;
     if (store.get(key, false)) t.addTo(map);
   });
