@@ -71,6 +71,12 @@ select,input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(
 .day.sel{border-color:var(--ink);background:var(--chip)}
 .day.far{opacity:.6}
 .day .dn{font-size:12px;font-weight:600}
+/* Sonne und Schusslicht im Prognosekasten */
+.sonne{display:flex;gap:4px}
+.sonne div{background:var(--chip);border-radius:8px;padding:4px 6px;text-align:center;min-width:58px}
+.sonne small{display:block;font-size:11px;color:var(--muted);white-space:nowrap}
+.sonne b{font-size:15px;font-variant-numeric:tabular-nums}
+@media (max-width:520px){.sonne{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.sonne div{min-width:0;padding:4px 2px}.sonne small{font-size:10px;white-space:normal;line-height:1.15;min-height:2.3em;display:flex;align-items:center;justify-content:center}}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;background:transparent;padding:8px 12px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
 .seg button.on{background:var(--accent);color:var(--accent-ink)}
@@ -239,7 +245,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
   </div>
   <div>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 30.12.2026 16:43</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 02.01.2027 11:04</div>
   </div>
 </header>
 <script>
@@ -274,21 +280,22 @@ table.st td.wrap{white-space:normal;min-width:140px}
   <button data-tab="revier">Revier</button>
   <button data-tab="add" id="tabAdd">Eintragen</button>
   <button data-tab="strecke">Strecke</button>
+  <button data-tab="admin" id="tabAdmin" hidden>Verwaltung</button>
   <span class="navright"><button data-tab="stats">Auswertung</button>
-  <button data-tab="how">So rechnet das Tool</button>
-  <button data-tab="admin" id="tabAdmin" hidden>Verwaltung</button></span>
+  <button data-tab="how">Erklärung</button></span>
 </nav>
 
 <section class="panel on" id="prog">
   <div class="card">
     <div class="row" style="margin-bottom:10px">
-      <div style="flex:1.25;max-width:220px" id="camBox"><label for="cam">Revierteil</label><select id="cam">
+      <div style="flex:0 0 auto"><label>Ansitz</label><div class="seg" id="tz" role="group" aria-label="Morgen- oder Abendansitz"><button type="button" data-tz="morgen">Morgen</button><button type="button" data-tz="abend">Abend</button></div></div>
+      <div style="flex:0 1 135px;min-width:110px"><label for="wild">Wildart</label><select id="wild"></select></div>
+      <div style="flex:0 1 165px;min-width:120px" id="camBox"><label for="cam">Revierteil</label><select id="cam">
         <option value="A">Kamera 1</option>
         <option value="B">Kamera 2</option>
       </select></div>
-      <div style="max-width:200px"><label for="wild">Wildart</label><select id="wild"></select></div>
-      <div style="flex:0 0 auto"><label>Ansitz</label><div class="seg" id="tz" role="group" aria-label="Morgen- oder Abendansitz"><button type="button" data-tz="morgen">Morgen</button><button type="button" data-tz="abend">Abend</button></div></div>
-      <div style="flex:3;min-width:220px" id="wildJz"></div>
+      <div style="flex:1 1 220px;min-width:200px" id="wildJz"></div>
+      <div style="flex:1 0 100%" id="sonne"></div>
     </div>
     <div class="strip" id="strip"></div>
     <div class="note" id="stripNote" style="margin-top:6px"></div>
@@ -531,7 +538,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '30.12.2026 16:43';
+const VERSION = '02.01.2027 11:04';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 // „Gesamtes Revier“: alle Revierteile zusammen (Grundeinstellung); je Nacht zählt der Revierteil mit der besten Chance
@@ -1109,7 +1116,8 @@ function nightFeatures(W, dateStr){
     wdir, wsec: Math.floor(((wdir + 22.5) % 360)/45),
     rain: hrs.reduce((a,i) => a + H.precipitation[i], 0),
     temp: H.temperature_2m[i22], dtemp: H.temperature_2m[i22] - H.temperature_2m[iPrev],
-    curve, wide, sunset: di >= 0 ? W.daily.sunset[di] : null, sunrise: dn >= 0 ? W.daily.sunrise[dn] : null
+    curve, wide, sunset: di >= 0 ? W.daily.sunset[di] : null, sunrise: dn >= 0 ? W.daily.sunrise[dn] : null,
+    sunriseDay: di >= 0 ? W.daily.sunrise[di] : null, sunsetNext: dn >= 0 ? W.daily.sunset[dn] : null
   };
 }
 
@@ -2103,10 +2111,21 @@ function schussText(c){
     : '<span class="note">Nachtzeit '+(z.m ? 'bis ' : 'ab ')+z.t+' Uhr – nachts erlaubt nur für Haarraubwild und invasive Arten (Art. 29 BayJG), bitte selbst prüfen.</span>')+'</div>';
 }
 function wildBar(c){
-  if (!c){ $('wildJz').innerHTML = ''; return; }
-  const z = schussZeit(c), d = sunDay(c);
+  if (!c){ $('wildJz').innerHTML = $('sonne').innerHTML = ''; return; }
+  const d = sunDay(c);
   $('wildJz').innerHTML = '<label>Jagdzeit '+(relDay(c) === 0 && !MORGEN() ? 'heute' : dayLabel(c)+' '+d.getDate()+'.'+(d.getMonth()+1)+'.')+
-    (z && z.n === 'verbot' ? ' · Schusszeit '+(z.m ? 'ab ' : 'bis ')+z.t+' Uhr' : '')+'</label>'+jzChips(WILD, jzList(WILD, jzDate(c)));
+    '</label>'+jzChips(WILD, jzList(WILD, jzDate(c)));
+  sonneBox(c);
+}
+// Sonnenauf-/-untergang des angezeigten Tages und Schusslicht (Ende/Beginn der Nachtzeit, Art. 29 BayJG: je 1,5 h)
+function sonneBox(c){
+  const f = c.f, m = MORGEN(), auf = m ? f.sunrise : f.sunriseDay, unter = m ? f.sunsetNext : f.sunset, d = sunDay(c);
+  if (!auf && !unter){ $('sonne').innerHTML = ''; return; }
+  const t = (s, h) => s ? hTime(s.slice(0, 10), hOff(s, s.slice(0, 10)) + h) : '–';
+  const n = nachtzeit(WILD), hint = n === 'frei' ? WILD+' darf auch nachts erlegt werden.' : n === '?' ? 'Nachts nur Haarraubwild und invasive Arten – bitte selbst prüfen.' : 'Schusszeit '+WILD+'.';
+  $('sonne').innerHTML = '<label title="Schusslicht = Ende bzw. Beginn der Nachtzeit (1,5 h vor Sonnenaufgang / nach Sonnenuntergang, Art. 29 BayJG). '+esc(hint)+'">Sonne '+d.getDate()+'.'+(d.getMonth()+1)+'.</label>'+
+    '<div class="sonne"><div><small>Aufgang</small><b>'+t(auf, 0)+'</b></div><div><small>Untergang</small><b>'+t(unter, 0)+'</b></div>'+
+    '<div><small>Schusslicht ein</small><b>'+t(auf, -NACHTZEIT_H)+'</b></div><div><small>Schusslicht aus</small><b>'+t(unter, NACHTZEIT_H)+'</b></div></div>';
 }
 function wildHead(c, cam){
   const n = sichtungen(WILD).length, j = jzNight(c), col = css(JZCOL[j.k]);
