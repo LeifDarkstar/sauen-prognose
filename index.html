@@ -195,6 +195,9 @@ h3{font-size:14px;margin:14px 0 6px}
 .jbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .jbtns button{flex:1 1 0;white-space:nowrap;min-height:40px;border:1px solid var(--line);background:var(--bar-bg);color:var(--ink);border-radius:10px;font:inherit;font-weight:600;padding:6px 10px;cursor:pointer}
 .jbtns button.on{background:#2f6fd0;border-color:#2f6fd0;color:#fff}
+.jbox .jwind{margin-top:6px;font-size:12px;font-weight:600;color:#2c7fb8}
+.jwlab{transform:translate(-50%,-50%);background:rgba(20,40,60,.8);color:#bfe9ff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;white-space:nowrap}
+.jwlab.calm{transform:translate(-50%,-260%);color:#ddd}
 .jbox .jhint{margin-top:6px;color:var(--muted);font-size:10.5px;line-height:1.3}
 @media (max-width:760px){.jbox{padding:8px 10px;width:min(230px,64vw)}.jbox .jdist{font-size:26px}.jbtns button{min-height:38px;padding:4px 6px;font-size:12px}}
 .jpin{width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:grab}
@@ -267,7 +270,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
   </div>
   <div>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 02.01.2027 11:42</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 02.01.2027 12:01</div>
   </div>
 </header>
 <script>
@@ -565,7 +568,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '02.01.2027 11:42';
+const VERSION = '02.01.2027 12:01';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 // „Gesamtes Revier“: alle Revierteile zusammen (Grundeinstellung); je Nacht zählt der Revierteil mit der besten Chance
@@ -1364,7 +1367,7 @@ function showControl(map){
     const prog = map === MAP;
     // Knopf unten, Liste darüber und höchstens so hoch wie die Karte – so bleibt „Schließen“ auch am Handy sichtbar
     d.innerHTML = '<div class="showbox" hidden>'+
-      SHOW_LIST.filter(s => prog || !s[2]).map(s => '<label><input type="checkbox" data-show="'+s[0]+'"'+(SHOW[s[0]] ? ' checked' : '')+'> '+s[1]+'</label>').join('')+
+      SHOW_LIST.filter(s => prog || !s[2] || (map === JMAP && s[0] === 'witterung')).map(s => '<label><input type="checkbox" data-show="'+s[0]+'"'+(SHOW[s[0]] ? ' checked' : '')+'> '+s[1]+'</label>').join('')+
       '</div><button type="button" class="showbtn">👁 Anzeigen</button>';
     L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
     const btn = d.querySelector('.showbtn'), box = d.querySelector('.showbox');
@@ -1388,7 +1391,7 @@ function setShow(k, on){
   });
   const l = NIGHTS[$('cam').value]; if (MAP && l && l[SEL]) renderMap(l[SEL]);
   if (RVMAP) rvDraw();
-  if (JMAP) jagdDraw();
+  if (JMAP){ jagdDraw(); jagdMeasure(); }
 }
 
 /* ---------- Jagddruck: rote Kreise um Orte mit frischen Abschüssen (nur Anzeige – fließt nicht in die Prognose) ---------- */
@@ -2866,11 +2869,54 @@ function jagdPin(p, cls, onMove){
   const m = L.marker([p.lat, p.lon], {draggable: !!onMove, zIndexOffset: 1500,
     icon: L.divIcon({className:'', html:'<div class="jpin '+cls+'"><i></i></div>', iconSize:[44,44], iconAnchor:[22,22]})}).addTo(JM);
   if (onMove){
+    m.on('dragstart', () => { J.drag = true; });
     m.on('drag', e => { const ll = e.target.getLatLng(); onMove(ll); jagdMeasure(true); });
-    m.on('dragend', () => jagdMeasure());
+    m.on('dragend', () => { J.drag = false; jagdMeasure(); });
   }
   return m;
 }
+
+// Wind jetzt (laufende Stunde) aus der Vorhersage des nächsten Revierteils – Richtwert der freien Fläche
+function jagdWind(p){
+  let best = null;
+  Object.keys(CAMS).forEach(k => { if (!WX[k]) return; const d = rvBearingDist(p, CAMS[k]).d; if (!best || d < best.d) best = {k, d}; });
+  if (!best) return null;
+  const W = WX[best.k], H = W.hourly;
+  if (!W._idx){ W._idx = {}; H.time.forEach((t, i) => W._idx[t] = i); }
+  const now = new Date(), i = W._idx[iso(now)+'T'+pad(now.getHours())+':00'];
+  if (i === undefined) return null;
+  const ws = H.wind_speed_10m[i], wd = H.wind_direction_10m[i];
+  return {ws, wd, gust: H.wind_gusts_10m[i], down: (wd + 180) % 360,
+    txt: ws < 4 ? 'windstill' : ws < 12 ? 'schwach' : ws < 20 ? 'mäßig' : ws < 29 ? 'frisch' : 'stark'};
+}
+// Windpfeil am Startpunkt: zeigt, wohin deine Witterung zieht; Fahne (±20°) dazu, Länge nach Windstärke
+function jagdWindDraw(a){
+  const w = J.wind;
+  if (!w || !SHOW.witterung) return;
+  const mpp = 156543.03 * Math.cos(a.lat * RAD) / Math.pow(2, JMAP.getZoom());
+  if (w.ws < 4){
+    L.marker([a.lat, a.lon], {interactive:false, icon: L.divIcon({className:'', html:'<div class="jwlab calm">windstill</div>', iconSize:[0,0]})}).addTo(JM);
+    return;
+  }
+  const len = mpp * Math.min(170, 70 + 4 * w.ws), col = '#7fd3ff';
+  const fan = [[a.lat, a.lon]]; for (let x = -20; x <= 20; x += 5) fan.push(destPoint(a.lat, a.lon, w.down + x, len));
+  L.polygon(fan, {color:col, weight:1, opacity:.5, fillColor:col, fillOpacity:.14, interactive:false}).addTo(JM);
+  const tip = destPoint(a.lat, a.lon, w.down, len), back = mpp * 16;
+  L.polyline([[a.lat, a.lon], tip], {color:col, weight: w.ws < 12 ? 3 : w.ws < 20 ? 4.5 : 6, opacity:.95, interactive:false}).addTo(JM);
+  L.polygon([tip, destPoint(tip[0], tip[1], w.down + 155, back), destPoint(tip[0], tip[1], w.down - 155, back)],
+    {color:col, weight:1, fillColor:col, fillOpacity:.95, interactive:false}).addTo(JM);
+  const lab = destPoint(a.lat, a.lon, w.down, len + mpp * 22);
+  L.marker(lab, {interactive:false, icon: L.divIcon({className:'', html:'<div class="jwlab">'+Math.round(w.ws)+' km/h</div>', iconSize:[0,0]})}).addTo(JM);
+}
+function jagdWindText(){
+  const w = J.wind;
+  if (!w) return '<div class="jwind">Wind: keine Vorhersage geladen</div>';
+  if (w.ws < 4) return '<div class="jwind">🌬 Wind jetzt: windstill ('+Math.round(w.ws)+' km/h) – Witterung steht oder zieht bergab</div>';
+  return '<div class="jwind">🌬 Wind jetzt aus '+rvDir(w.wd)+', '+w.txt+' '+Math.round(w.ws)+' km/h'+(w.gust >= w.ws + 8 ? ', Böen '+Math.round(w.gust) : '')+
+    ' – Witterung zieht nach '+rvDir(w.down)+'</div>';
+}
+// jede 5 Minuten neu, damit der Wind zur laufenden Stunde passt
+setInterval(() => { if (J.open && J.a && !J.drag) jagdMeasure(); }, 300000);
 
 function jagdMeasure(dragging){
   if (!JM) return;
@@ -2878,7 +2924,9 @@ function jagdMeasure(dragging){
   // während des Ziehens nur Linie/Ringe neu, die gezogenen Punkte bleiben
   if (!dragging) JM.clearLayers();
   else JM.eachLayer(l => { if (!l._jpin) JM.removeLayer(l); });
+  J.wind = a ? jagdWind(a) : null;
   if (a){
+    jagdWindDraw(a);
     if (a.src === 'gps' && a.acc) L.circle([a.lat, a.lon], {radius: a.acc, color:'#4aa3ff', weight:1, fillColor:'#4aa3ff', fillOpacity:.15, interactive:false}).addTo(JM);
     J_RINGE.forEach(r => {
       L.circle([a.lat, a.lon], {radius: r, color: r === max ? '#ffd166' : '#fff', weight: r === max ? 1.6 : 1, opacity:.75, dashArray:'4 6', fill:false, interactive:false}).addTo(JM);
@@ -2910,6 +2958,7 @@ function jagdOut(a, b, max){
       '<div class="jdir">'+rvDir(r.b)+' '+Math.round(r.b)+'°'+(u ? ' · GPS ±'+Math.round(u)+' m' : '')+'</div>'+
       (k === 'bad' ? '<div class="jwarn bad">Weiter als '+max+' m</div>' : k === 'mid' ? '<div class="jwarn mid">Grenzbereich um '+max+' m</div>' : '');
   }
+  if (a) h += jagdWindText();
   if (J.msg) h += '<div class="jmsg">'+esc(J.msg)+'</div>';
   el.innerHTML = h;
 }
