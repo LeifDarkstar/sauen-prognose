@@ -82,6 +82,7 @@ select,input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(
 .seg button.on{background:var(--accent);color:var(--accent-ink)}
 .ansitz .hours span.in{outline:2px solid var(--ink);outline-offset:-1px}
 .day .dd{font-size:10px;color:var(--muted)}
+.day .dnight{font-size:9px;line-height:1.15;color:var(--muted);text-align:center}
 .day .col{width:22px;height:70px;background:var(--bar-bg);border-radius:6px;display:flex;align-items:flex-end;overflow:hidden}
 .day .col i{display:block;width:100%;border-radius:6px}
 .day .dp{font-size:12px;font-weight:600}
@@ -245,7 +246,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
   </div>
   <div>
     <div class="sub" id="subline">Lade Wettervorhersage …</div>
-    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 02.01.2027 11:04</div>
+    <div class="ver" id="version" title="Wann diese Version gebaut wurde – nach dem Pushen sollte hier die neue Zeit stehen">Version 02.01.2027 11:14</div>
   </div>
 </header>
 <script>
@@ -538,7 +539,7 @@ table.st td.wrap{white-space:normal;min-width:140px}
 // Revierdaten (Hochsitze, Wechsel, Kameras, Rechendaten) kommen erst nach Eingabe des Revier-Codes aus der Google-Tabelle.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlimPa7EBfif-F_IUAYaYH_IOIWuclHAA1_Q2j56QEfL0KjclqrvSqx5OJs8kfjIlB/exec';
 const MOCK = new URLSearchParams(location.search).has('mock');
-const VERSION = '02.01.2027 11:04';
+const VERSION = '02.01.2027 11:14';
 let DATA = null, CAMS = {}, WECHSEL = [], FIELD_FIX = {}, PLACES = [], SHEET = [], USER = {name:'', rolle:'ansehen'};
 const SHOT = 150, SCENT = 250; // max. Schussentfernung, Reichweite der Witterung bis zum Wechsel
 // „Gesamtes Revier“: alle Revierteile zusammen (Grundeinstellung); je Nacht zählt der Revierteil mit der besten Chance
@@ -1193,6 +1194,8 @@ function render(){
     const [lab0, col] = nightLevel(c);
     return '<button class="day'+(idx===SEL?' sel':'')+(c.i>=7?' far':'')+'" data-i="'+idx+'" aria-label="'+dayLabel(c)+' '+(SAU ? Math.round(c.s.p*100)+' Prozent' : lab0)+', Wind '+VERD[c.a.k].lab+'">'+
       '<span class="dn">'+(MORGEN() ? dayName(c) : dayLabel(c))+'</span><span class="dd">'+sunDay(c).getDate()+'.'+(sunDay(c).getMonth()+1)+'.</span>'+
+      // am Morgen: zu welcher Nacht die Sauen-Zahl gehört
+      (MORGEN() ? '<span class="dnight">Nacht<br>'+DAYS[c.d.getDay()]+'→'+DAYS[sunDay(c).getDay()]+'</span>' : '')+
       '<span class="col"><i style="height:'+nightBar(c)+'%;background:'+col+'"></i></span>'+
       '<span class="dp" style="color:'+col+'">'+nightNum(c)+'</span>'+
       '<span class="wdot" title="Ansitz-Wind: '+VERD[c.a.k].lab+' ('+(c.a.tie ? 'mehrere Sitze gleich' : esc(c.a.seat.name))+')" style="background:'+VERD[c.a.k].color()+'"></span>'+
